@@ -39,7 +39,7 @@
     c.checked = !!cfg.resaltar_consolas;
     c.addEventListener("change", () => cambiar({ resaltar_consolas: c.checked }));
     cont.appendChild(el("label", { class: "casilla" }, [c, " Resaltar texto en Consolas"]));
-    cont.appendChild(el("p", { class: "ayuda", texto: "Pone en color #467886 el texto en Consolas (celdas de tipo identificador y lo escrito entre acentos graves); solo cambia el color de la letra. Un enlace conserva su color y su subrayado." }));
+    cont.appendChild(el("p", { class: "ayuda", texto: "Pone en gris verdoso el texto en Consolas (celdas de tipo identificador y lo escrito entre acentos graves); solo cambia el color de la letra. Un enlace conserva su color y su subrayado." }));
     cont.appendChild(el("p", { class: "ayuda", texto: "Cambiar la configuración cuenta como cambio en los tres documentos: en el siguiente «Guardar versión» los tres salen con versión nueva, y cada versión conserva cómo se veía." }));
   }
 

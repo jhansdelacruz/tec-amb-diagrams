@@ -143,7 +143,7 @@ body.consolas-color a code,body.consolas-color code a{color:var(--link)}
 .diag{width:150mm;border:1pt dashed var(--line);background:var(--soft);padding:5mm 6mm;margin:4pt 0 10pt;
   display:flex;flex-direction:column;justify-content:center;color:var(--muted)}
 .diag .dt{font-weight:bold;font-size:10pt;color:var(--brand);margin:0 0 3pt;text-align:center}
-.diag .ds{font-size:8pt;line-height:1.45;margin:0;text-align:left}
+.diag .ds{font-size:8pt;line-height:1.45;margin:0;text-align:center}
 .diag .ds code{font-size:7.5pt;background:none;padding:0}
 
 /* ---------- imagen de diagrama (Folium) ---------- */
