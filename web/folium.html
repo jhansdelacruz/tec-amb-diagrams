@@ -39,9 +39,19 @@
     <label>Tracking code
       <input id="abrir-tracking" maxlength="6" required autocomplete="off" placeholder="Seis caracteres">
     </label>
-    <label>Carpeta de la aplicación
+    <label for="abrir-carpeta">Carpeta de la aplicación</label>
+    <div class="fila-carpeta">
       <input id="abrir-carpeta" required autocomplete="off">
-    </label>
+      <button type="button" id="abrir-examinar">Examinar…</button>
+    </div>
+    <div id="explorador" hidden>
+      <div class="explorador-ruta"><code id="explorador-actual"></code></div>
+      <ul id="explorador-lista"></ul>
+      <div class="botones">
+        <button type="button" id="explorador-cerrar">Cancelar</button>
+        <button type="button" id="explorador-usar" class="primario">Usar esta carpeta</button>
+      </div>
+    </div>
     <p class="ayuda">Si la carpeta contiene <code>010_Infraestructura</code>, ese es el directorio de trabajo. Folium crea ahí <code>02_Documentacion</code>, <code>03_Diagramas</code> y <code>04_OperacionesManuales</code> si no existen, y no toca nada más.</p>
     <p id="abrir-error" class="error" hidden></p>
     <button type="submit" class="primario">Abrir</button>

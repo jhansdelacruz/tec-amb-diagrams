@@ -181,6 +181,10 @@
       const c = $("abrir-contenido");
       c.textContent = "";
       c.appendChild(el("p", {}, ["Directorio de trabajo: ", el("code", { texto: p.trabajo })]));
+      if (p.fuera_de_trabajo) {
+        c.appendChild(el("div", { class: "nota aviso-fuera" }, ["La carpeta está fuera de DOC_RAIZ_TRABAJO (",
+          el("code", { texto: p.raiz_trabajo }), "). Puedes continuar si es la carpeta correcta."]));
+      }
       c.appendChild(el("p", { class: "ayuda", texto: p.detectado
         ? "Se detectó la carpeta 010_Infraestructura dentro de la carpeta que indicaste."
         : "La carpeta que indicaste se usa como directorio de trabajo." }));
@@ -197,6 +201,42 @@
     } catch (e) { $("abrir-error").hidden = false; $("abrir-error").textContent = e.message; }
   });
   $("abrir-cancelar").addEventListener("click", () => dlgAbrir.close());
+
+  /* Examinar: dialogo nativo del sistema (lo abre el servidor); sin tkinter, explorador en la pagina */
+  $("abrir-examinar").addEventListener("click", async () => {
+    $("abrir-error").hidden = true;
+    const b = $("abrir-examinar");
+    b.disabled = true;
+    try {
+      const r = await api("/api/examinar", {});
+      if (!r.disponible) await explorar("");
+      else if (r.carpeta) $("abrir-carpeta").value = r.carpeta;      // si se cancela, no cambia nada
+    } catch (e) { $("abrir-error").hidden = false; $("abrir-error").textContent = e.message; }
+    b.disabled = false;
+  });
+
+  let explorada = null;
+  async function explorar(relativa) {
+    const r = await api("/api/carpetas?ruta=" + encodeURIComponent(relativa));
+    explorada = r;
+    $("explorador").hidden = false;
+    $("explorador-actual").textContent = r.ruta;
+    const ul = $("explorador-lista");
+    ul.textContent = "";
+    const entrada = (texto, destino, clase) => {
+      const b = el("button", { type: "button", class: clase || "", texto: texto });
+      b.addEventListener("click", () => explorar(destino).catch((e) => F.avisar(e.message)));
+      ul.appendChild(el("li", {}, [b]));
+    };
+    if (r.padre !== null) entrada("↑ Subir un nivel", r.padre, "subir");
+    r.carpetas.forEach((n) => entrada("📁 " + n, (r.relativa ? r.relativa + "/" : "") + n));
+    if (!r.carpetas.length) ul.appendChild(el("li", { class: "ayuda", texto: "Sin subcarpetas." }));
+  }
+  $("explorador-usar").addEventListener("click", () => {
+    if (explorada) $("abrir-carpeta").value = explorada.ruta;
+    $("explorador").hidden = true;
+  });
+  $("explorador-cerrar").addEventListener("click", () => { $("explorador").hidden = true; });
   $("abrir-confirmar").addEventListener("click", async () => {
     try {
       estado = await api("/api/abrir", { tracking: $("abrir-tracking").value, carpeta: $("abrir-carpeta").value });

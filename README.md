@@ -30,17 +30,33 @@ python servidor.py
 | Variable | Para qué sirve | Por defecto | Estado |
 |---|---|---|---|
 | `FOLIUM_PUERTO` | Puerto del servidor local | `8765` | En uso (Fase 0) |
-| `DOC_RAIZ_TRABAJO` | Ruta completa del directorio de trabajo que ve el equipo en SharePoint. Folium crea ahí `02_Documentacion/`, `03_Diagramas/` y `04_OperacionesManuales/`. No toca `01_Arquitectura/` | `temp_pruebas/trabajo` | Se usará desde la Fase 1 |
-| `DOC_RAIZ_PROCESO` | Ruta completa del directorio de proceso, privado. Contiene `<TRACKING>/actual/` y `<TRACKING>/versiones/` | `temp_pruebas/proceso` | Se usará desde la Fase 1 |
+| `DOC_RAIZ_TRABAJO` | Ruta completa del directorio de trabajo que ve el equipo en SharePoint (la carpeta que contiene las carpetas de las aplicaciones). Es la ruta con la que arranca el campo «Carpeta de la aplicación» y donde empieza «Examinar…». Folium crea en la carpeta de cada aplicación `02_Documentacion/`, `03_Diagramas/` y `04_OperacionesManuales/`; no toca `01_Arquitectura/` | Sin definir: el campo arranca vacío y «Examinar…» empieza en `temp_pruebas/trabajo` | En uso |
+| `DOC_RAIZ_PROCESO` | Ruta completa del directorio de proceso, privado. Contiene `<TRACKING>/actual/` y `<TRACKING>/versiones/` | `temp_pruebas/proceso` | En uso |
 
-Para fijarlas en la sesión de PowerShell (las rutas son solo un ejemplo):
+### Definirlas en Windows
+
+Solo para la sesión de PowerShell abierta (las rutas son solo un ejemplo):
 
 ```powershell
-$env:DOC_RAIZ_TRABAJO = "C:\ruta\al\directorio\de\trabajo"
-$env:DOC_RAIZ_PROCESO = "C:\ruta\al\directorio\de\proceso"
+$env:DOC_RAIZ_TRABAJO = "C:\Users\usuario\Empresa\SharePoint - Infraestructura"
+$env:DOC_RAIZ_PROCESO = "C:\Users\usuario\FoliumProceso"
+python servidor.py
 ```
 
-Si una variable no existe, Folium crea y usa la carpeta por defecto dentro del repositorio (`temp_pruebas/`, que está en `.gitignore`). Al arrancar, el servidor imprime qué directorios usa.
+Para que queden fijas en tu usuario (no hace falta ser administrador). Se aplican en las ventanas de PowerShell que abras **después**:
+
+```powershell
+setx DOC_RAIZ_TRABAJO "C:\Users\usuario\Empresa\SharePoint - Infraestructura"
+setx DOC_RAIZ_PROCESO "C:\Users\usuario\FoliumProceso"
+```
+
+También se pueden definir desde Inicio → «Editar las variables de entorno de esta cuenta» → Nueva. Para comprobarlas: `echo $env:DOC_RAIZ_TRABAJO`. Para quitar una fija: `[Environment]::SetEnvironmentVariable("DOC_RAIZ_TRABAJO", $null, "User")`.
+
+Si `DOC_RAIZ_PROCESO` no existe, Folium crea y usa la carpeta por defecto dentro del repositorio (`temp_pruebas/`, que está en `.gitignore`). Al arrancar, el servidor imprime qué directorios usa.
+
+### Elegir la carpeta de la aplicación
+
+En «Abrir una aplicación», el campo «Carpeta de la aplicación» arranca con `DOC_RAIZ_TRABAJO`, o con la carpeta que se recordó para ese tracking code. «Examinar…» abre el diálogo de Windows para elegir carpeta (tkinter, incluido en Python); si tkinter no está disponible, se muestra un explorador de carpetas dentro de la página que no sale de `DOC_RAIZ_TRABAJO`. Si eliges una carpeta fuera de `DOC_RAIZ_TRABAJO`, la confirmación lo avisa, pero puedes continuar.
 
 Nunca guardes contraseñas ni valores de secretos en estas variables ni en los documentos; solo dónde están.
 

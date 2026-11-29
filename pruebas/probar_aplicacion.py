@@ -552,6 +552,129 @@ class PruebasApi(Base):
                             [p["mensaje"] for p in validacion.validar(doc)]))
 
 
+class PruebasElegirCarpeta(Base):
+    """Elegir la carpeta de la aplicacion, sin abrir el dialogo nativo."""
+
+    def setUp(self):
+        super().setUp()
+        import os
+        self.entorno = os.environ.get("DOC_RAIZ_TRABAJO")
+        self.raiz = Path(self.tmp.name) / "raiz_trabajo"
+        (self.raiz / "Aplicacion A" / "010_Infraestructura").mkdir(parents=True)
+        (self.raiz / "aplicacion b").mkdir()
+        (self.raiz / ".oculta").mkdir()
+        (self.raiz / "archivo.txt").write_text("x", encoding="utf-8")
+        os.environ["DOC_RAIZ_TRABAJO"] = str(self.raiz)
+
+    def tearDown(self):
+        import os
+        if self.entorno is None:
+            os.environ.pop("DOC_RAIZ_TRABAJO", None)
+        else:
+            os.environ["DOC_RAIZ_TRABAJO"] = self.entorno
+        super().tearDown()
+
+    def servidor_en_hilo(self):
+        import threading
+        import servidor
+        http = servidor.crear_servidor(0)
+        threading.Thread(target=http.serve_forever, daemon=True).start()
+        self.addCleanup(http.server_close)
+        self.addCleanup(http.shutdown)
+        return servidor, http.server_address[1]
+
+    def pedir(self, puerto, ruta, cuerpo=None, host=None):
+        import urllib.error
+        import urllib.request
+        datos = None if cuerpo is None else json.dumps(cuerpo).encode("utf-8")
+        cabeceras = {"Content-Type": "application/json"}
+        if host:
+            cabeceras["Host"] = host
+        peticion = urllib.request.Request("http://127.0.0.1:%d%s" % (puerto, ruta), data=datos, headers=cabeceras)
+        try:
+            with urllib.request.urlopen(peticion) as r:
+                return r.status, json.loads(r.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            with e:
+                return e.code, json.loads(e.read().decode("utf-8"))
+
+    def test_carpeta_inicial(self):
+        import os
+        import servidor
+        self.assertEqual(servidor.estado_general()["carpeta_defecto"], str(self.raiz))
+        os.environ.pop("DOC_RAIZ_TRABAJO")
+        self.assertEqual(servidor.estado_general()["carpeta_defecto"], "")       # sin la variable, vacio
+
+    def test_explorador_no_sale_de_la_raiz(self):
+        import carpetas
+        r = carpetas.listar(self.raiz)
+        self.assertEqual((r["relativa"], r["padre"], r["carpetas"]), ("", None, ["Aplicacion A", "aplicacion b"]))
+        r = carpetas.listar(self.raiz, "Aplicacion A")
+        self.assertEqual((r["relativa"], r["padre"], r["carpetas"]), ("Aplicacion A", "", ["010_Infraestructura"]))
+        r = carpetas.listar(self.raiz, "Aplicacion A/010_Infraestructura")
+        self.assertEqual(r["padre"], "Aplicacion A")
+        self.assertEqual(Path(r["ruta"]), (self.raiz / "Aplicacion A" / "010_Infraestructura").resolve())
+        for mala in ("..", "../..", "Aplicacion A/../..", str(Path(self.tmp.name))):
+            with self.assertRaises(ValueError, msg=mala):
+                carpetas.listar(self.raiz, mala)
+        with self.assertRaises(ValueError):
+            carpetas.listar(self.raiz, "no-existe")
+
+    def test_dialogo_nativo_simulado(self):
+        import subprocess
+        import carpetas
+        llamadas = []
+
+        def falso(codigo, salida):
+            def ejecutar(args, **_):
+                llamadas.append(args)
+                return subprocess.CompletedProcess(args, codigo, salida, "")
+            return ejecutar
+
+        self.assertEqual(carpetas.elegir(self.raiz, falso(0, str(self.raiz / "aplicacion b"))), str(self.raiz / "aplicacion b"))
+        self.assertEqual(llamadas[0][-2:], [str(self.raiz), carpetas.TITULO])      # initialdir y titulo
+        self.assertEqual(carpetas.elegir(self.raiz, falso(0, "")), "")             # cancelado
+        self.assertIsNone(carpetas.elegir(self.raiz, falso(carpetas.SIN_DIALOGO, "")))   # sin tkinter
+        self.assertIn('"-topmost", True', carpetas.DIALOGO)
+
+    def test_fuera_de_la_raiz_avisa_pero_deja_continuar(self):
+        import os
+        import carpetas
+        dentro, fuera = self.raiz / "aplicacion b", self.carpeta
+        self.assertFalse(carpetas.fuera_de_trabajo(dentro))
+        self.assertTrue(carpetas.fuera_de_trabajo(fuera))
+        servidor, puerto = self.servidor_en_hilo()
+        codigo, r = self.pedir(puerto, "/api/previsualizar", {"tracking": "DEMOAP", "carpeta": str(fuera)})
+        self.assertEqual((codigo, r["fuera_de_trabajo"], r["raiz_trabajo"]), (200, True, str(self.raiz)))
+        codigo, r = self.pedir(puerto, "/api/previsualizar", {"tracking": "DEMOAP", "carpeta": str(dentro)})
+        self.assertFalse(r["fuera_de_trabajo"])
+        codigo, _ = self.pedir(puerto, "/api/abrir", {"tracking": "DEMOAP", "carpeta": str(fuera)})
+        self.assertEqual(codigo, 200)                                               # se puede continuar
+        servidor.ESTADO["app"] = None
+        os.environ.pop("DOC_RAIZ_TRABAJO")
+        self.assertFalse(carpetas.fuera_de_trabajo(fuera))                          # sin variable no hay aviso
+
+    def test_rutas_solo_desde_este_equipo(self):
+        import carpetas
+        servidor, puerto = self.servidor_en_hilo()
+        original = carpetas.elegir
+        self.addCleanup(setattr, carpetas, "elegir", original)
+        carpetas.elegir = lambda inicial: None                                      # sin tkinter
+        self.assertEqual(self.pedir(puerto, "/api/examinar", {}), (200, {"disponible": False}))
+        carpetas.elegir = lambda inicial: str(Path(inicial) / "aplicacion b")
+        self.assertEqual(self.pedir(puerto, "/api/examinar", {}),
+                         (200, {"disponible": True, "carpeta": str(self.raiz / "aplicacion b")}))
+        codigo, r = self.pedir(puerto, "/api/carpetas?ruta=Aplicacion%20A")
+        self.assertEqual((codigo, r["carpetas"]), (200, ["010_Infraestructura"]))
+        self.assertEqual(self.pedir(puerto, "/api/carpetas?ruta=..")[0], 400)
+        # otra pagina que llegue por un nombre que no es localhost no puede abrir el dialogo
+        self.assertEqual(self.pedir(puerto, "/api/examinar", {}, host="ejemplo.test:80")[0], 403)
+        self.assertEqual(self.pedir(puerto, "/api/carpetas", host="ejemplo.test")[0], 403)
+        self.assertTrue(servidor.es_local("127.0.0.1", "localhost:8765"))
+        self.assertTrue(servidor.es_local("127.0.0.1", "127.0.0.1:8765"))
+        self.assertFalse(servidor.es_local("192.168.1.5", "localhost"))
+
+
 class PruebasServidor(unittest.TestCase):
     def test_escucha_solo_en_local(self):
         import servidor

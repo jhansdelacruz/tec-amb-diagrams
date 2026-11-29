@@ -11,6 +11,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import aplicacion
+import carpetas
 import configuracion
 import documentos
 import imagenes
@@ -61,13 +62,18 @@ def estado_documento(app, nombre):
 
 def estado_general():
     _, proceso = configuracion.directorios()
-    trabajo_defecto, _ = configuracion.directorio("DOC_RAIZ_TRABAJO", configuracion.PRUEBAS / "trabajo")
-    res = {"abierta": False, "carpeta_defecto": str(trabajo_defecto)}
+    raiz = carpetas.raiz_trabajo()
+    res = {"abierta": False, "carpeta_defecto": str(raiz) if raiz else ""}
     app = ESTADO["app"]
     if app is not None:
         res.update({"abierta": True, "tracking": app.tracking, "trabajo": str(app.trabajo),
                     "documentos": {d: estado_documento(app, d) for d in documentos.DOCUMENTOS}})
     return res
+
+
+def es_local(cliente, host):
+    nombre = re.sub(r":\d+$", "", (host or "").strip().lower())
+    return cliente in ("127.0.0.1", "::1") and nombre in ("localhost", "127.0.0.1", "[::1]")
 
 
 class Manejador(BaseHTTPRequestHandler):
@@ -85,6 +91,14 @@ class Manejador(BaseHTTPRequestHandler):
             self.servir_referencia(REFERENCIAS[ruta])
         elif ruta == "/api/estado":
             self.json(200, estado_general())
+        elif ruta == "/api/carpetas":
+            if not self.es_local():
+                self.json(403, {"error": "Solo desde este equipo."})
+                return
+            try:
+                self.json(200, carpetas.listar(carpetas.raiz_explorador(), parse_qs(url.query).get("ruta", [""])[0]))
+            except ValueError as e:
+                self.json(400, {"error": str(e)})
         elif ruta == "/api/recordada":
             tracking = parse_qs(url.query).get("tracking", [""])[0]
             _, proceso = configuracion.directorios()
@@ -120,8 +134,14 @@ class Manejador(BaseHTTPRequestHandler):
             datos = json.loads(self.rfile.read(largo) or b"{}")
             if ruta == "/api/previsualizar":
                 _, proceso = configuracion.directorios()
-                self.json(200, aplicacion.previsualizar(str(datos.get("tracking", "")).strip(),
-                                                        str(datos.get("carpeta", "")).strip(), proceso))
+                carpeta = str(datos.get("carpeta", "")).strip()
+                res = aplicacion.previsualizar(str(datos.get("tracking", "")).strip(), carpeta, proceso)
+                raiz = carpetas.raiz_trabajo()
+                res["fuera_de_trabajo"] = carpetas.fuera_de_trabajo(carpeta)
+                res["raiz_trabajo"] = str(raiz) if raiz else ""
+                self.json(200, res)
+            elif ruta == "/api/examinar":
+                self.examinar()
             elif ruta == "/api/abrir":
                 self.abrir(datos)
             elif ruta == "/api/cerrar":
@@ -158,7 +178,22 @@ class Manejador(BaseHTTPRequestHandler):
         resultado["creados"] = creados
         self.json(200, resultado)
 
+    def examinar(self):
+        """Dialogo nativo para elegir la carpeta. Solo para peticiones de este mismo equipo."""
+        if not self.es_local():
+            self.json(403, {"error": "Solo desde este equipo."})
+            return
+        ruta = carpetas.elegir(carpetas.raiz_explorador())
+        if ruta is None:
+            self.json(200, {"disponible": False})
+        else:
+            self.json(200, {"disponible": True, "carpeta": ruta})
+
     # ---------- utilidades ----------
+    def es_local(self):
+        """La peticion viene de 127.0.0.1 y va dirigida a localhost (evita otras paginas por DNS)."""
+        return es_local(self.client_address[0], self.headers.get("Host", ""))
+
     def con_aplicacion(self, accion):
         if ESTADO["app"] is None:
             self.json(409, {"error": "Primero abre una aplicación."})

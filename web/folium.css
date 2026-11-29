@@ -201,3 +201,17 @@ main#pantalla-config h2{font-size:16px;font-weight:600;margin:24px 0 6px}
   border-radius:4px;pointer-events:none;background:#fff}
 #config-contenido label.tema .nombre{display:block;margin-top:8px;font-weight:600}
 #config-contenido label.casilla{display:flex;align-items:center;gap:6px;margin:6px 0}
+
+/* ---------- elegir la carpeta de la aplicacion ---------- */
+#form-abrir .fila-carpeta{display:flex;gap:8px;align-items:stretch;margin:6px 0 16px}
+#form-abrir .fila-carpeta input{margin-top:0;flex:1;min-width:0}
+#form-abrir .fila-carpeta button{flex:none}
+#explorador{border:1px solid var(--linea-fuerte);border-radius:var(--radio);padding:10px;margin:-6px 0 16px}
+#explorador .explorador-ruta{margin-bottom:6px;overflow-wrap:anywhere}
+#explorador ul{list-style:none;margin:0;padding:0;max-height:260px;overflow:auto}
+#explorador li button{display:flex;width:100%;border:0;background:none;padding:6px 8px;text-align:left;font-weight:400}
+#explorador li button:hover{background:var(--fondo)}
+#explorador li button.subir{color:var(--suave)}
+#explorador .botones{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+.aviso-fuera{margin:8px 0}
+#form-abrir label[for=abrir-carpeta]{margin-bottom:0}
