@@ -126,14 +126,15 @@ La lista es configurable en `estados` de cada documento: `{"texto": "En uso", "c
 
 ## 5 bis. Configuración de la aplicación
 
-`actual/configuracion.json` (junto a los tres JSON; una sola para los tres documentos). Si no existe o le falta una clave, vale el valor por defecto.
+`actual/configuracion.json` (junto a los tres JSON; una sola para los tres documentos; se edita en el menú «⋯» → «Configuración»). Si no existe o le falta una clave o trae un valor no válido, vale el valor por defecto.
 
 ```json
-{"resaltar_consolas": false}
+{"resaltar_consolas": false, "tema": "arandano"}
 ```
 
+- `tema` (por defecto `arandano`): `arandano` o `granada`. Un tema es solo un juego de valores de color (variables CSS: `--h1`, `--brand`, `--esquina`, `--line`, `--soft`, `--code`, encabezado de tabla `--th-*` y fondo y línea de la portada `--portada-*`); no cambia fuentes, estructura, portada, márgenes ni paginación. No cambian con el tema los enlaces (`#0070C0`), el resaltado de Consolas, las celdas de estado amarillas y grises, el texto normal ni las notas.
 - `resaltar_consolas` (por defecto `false`): con `true`, todo el texto en Consolas (celdas de tipo identificador y lo escrito entre acentos graves, en tablas y párrafos) sale en color `#467886`; solo cambia el color de la letra. Un enlace, o lo que esté dentro de uno, conserva `#0070C0` con subrayado.
-- Cada versión guardada lleva en su JSON `"configuracion": {...}` con el valor que tenía al guardarse; las versiones anteriores a esta opción se leen con los valores por defecto. El HTML guardado marca `<body class="consolas-color">` cuando estaba activada.
+- Cada versión guardada lleva en su JSON `"configuracion": {...}` con los valores que tenía al guardarse; las versiones anteriores a estas opciones se leen con los valores por defecto. El HTML guardado marca el `<body>` con `class="tema-granada consolas-color"` (sin clase si es Arándano y Consolas está desactivado, que es el HTML de la referencia).
 - La configuración cuenta como parte de los tres documentos: cambiarla los marca como cambiados y el siguiente "Guardar versión" saca los tres con versión nueva.
 
 ## 6. Secretos

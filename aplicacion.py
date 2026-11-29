@@ -11,7 +11,8 @@ CAMPOS_PORTADA = ("proyecto", "aplicacion", "organizacion", "lider", "responsabl
                   "clasificacion", "repositorio")
 
 
-CONFIG_DEFECTO = {"resaltar_consolas": False}
+TEMAS = {"arandano": "Arándano", "granada": "Granada"}      # el primero es el tema por defecto
+CONFIG_DEFECTO = {"resaltar_consolas": False, "tema": "arandano"}
 
 
 class Aplicacion:
@@ -120,9 +121,10 @@ def cargar_config(app):
     config = dict(CONFIG_DEFECTO)
     try:
         datos = json.loads(app.archivo_config.read_text(encoding="utf-8"))
-        for clave in CONFIG_DEFECTO:
-            if isinstance(datos.get(clave), bool):
-                config[clave] = datos[clave]
+        if isinstance(datos.get("resaltar_consolas"), bool):
+            config["resaltar_consolas"] = datos["resaltar_consolas"]
+        if datos.get("tema") in TEMAS:
+            config["tema"] = datos["tema"]
     except (OSError, ValueError, AttributeError):
         pass
     return config
@@ -134,7 +136,10 @@ def guardar_config(app, datos):
         raise ValueError("La configuración recibida no es válida.")
     config = cargar_config(app)
     for clave, valor in datos.items():
-        if clave not in CONFIG_DEFECTO or not isinstance(valor, bool):
+        if clave == "tema":
+            if valor not in TEMAS:
+                raise ValueError("Tema no válido: %s." % valor)
+        elif clave != "resaltar_consolas" or not isinstance(valor, bool):
             raise ValueError("Configuración no válida: %s." % clave)
         config[clave] = valor
     documentos.guardar_documento(app.archivo_config, config)

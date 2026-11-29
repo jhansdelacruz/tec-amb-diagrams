@@ -6,8 +6,13 @@
    Encabezado/pie a 12,5 mm del borde (708).
    ===================================================================== */
 :root{
-  --ink:#1A1A1A; --muted:#595959; --h1:#0070C0; --brand:#0F4761; --link:#0070C0;
+  --ink:#1A1A1A; --muted:#595959; --link:#0070C0;
+  /* Colores del tema (Arandano, el tema por defecto). Los otros temas, mas abajo, solo cambian estas variables. */
+  --h1:#0070C0; --brand:#0F4761; --esquina:#0F4761;
   --line:#C9D3DD; --soft:#F3F7FB; --code:#EEF2F6;
+  --th-fondo:var(--soft); --th-texto:var(--brand); --th-inf:var(--brand); --th-sup:.5pt solid var(--line);
+  --portada-fondo:linear-gradient(180deg,rgba(0,215,190,.20) 0%,rgba(0,190,235,.11) 38%,rgba(0,190,235,.04) 72%,rgba(255,255,255,0) 100%);
+  --portada-linea:linear-gradient(90deg,#5DBB63 0%,#2FD3A8 25%,#00C8D7 45%,#00A8E8 62%,#0070C0 80%,#0F4761 100%);
   --serif:Georgia,Gelasio,"Times New Roman",serif;
   --century:"Century","Century Schoolbook","TeX Gyre Schola",Georgia,Gelasio,serif;
   --mono:Consolas,"Liberation Mono","Courier New",monospace;
@@ -59,8 +64,8 @@ p code,li code{font-size:10pt;background:var(--code);padding:0 2pt}
 
 /* ---------- tablas ---------- */
 table{width:150mm;table-layout:fixed;border-collapse:collapse;margin:4pt 0 10pt;font-size:8pt;line-height:1.14}
-th{font-weight:bold;color:var(--brand);background:var(--soft);text-align:left;vertical-align:bottom;
-   padding:2.2mm 1.5mm 1.6mm;border-bottom:1.5pt solid var(--brand);border-top:.5pt solid var(--line)}
+th{font-weight:bold;color:var(--th-texto);background:var(--th-fondo);text-align:left;vertical-align:bottom;
+   padding:2.2mm 1.5mm 1.6mm;border-bottom:1.5pt solid var(--th-inf);border-top:var(--th-sup)}
 td{padding:1.8mm 1.5mm;border-bottom:.5pt solid var(--line);vertical-align:top;text-align:left;overflow-wrap:anywhere}
 tbody tr:last-child td{border-bottom:1.5pt solid var(--brand)}
 /* Regla de tablas: texto y estados en Georgia 8 pt; todo identificador tecnico (nombres de recurso,
@@ -76,12 +81,12 @@ td.noex,td.na{background:#EDEDED}           /* gris: no existe / no aplica en es
 
 /* ---------- portada ---------- */
 .cover .banner{position:absolute;top:0;left:0;width:210mm;height:46mm;
-  background:linear-gradient(180deg,#CCF7F2 0%,#E3F8FD 38%,#F5FCFE 72%,#FFFFFF 100%)}
+  background:var(--portada-fondo)}
 .cover .banner::before{content:"";position:absolute;left:0;top:0;width:100%;height:1.2mm;
-  background:linear-gradient(90deg,#5DBB63 0%,#2FD3A8 25%,#00C8D7 45%,#00A8E8 62%,#0070C0 80%,#0F4761 100%);font-size:25pt;line-height:1.8;text-align:center;margin:0 0 8pt}
+  background:var(--portada-linea);font-size:25pt;line-height:1.8;text-align:center;margin:0 0 8pt}
 .cover .content{padding-top:15.9mm}
 .cover .c25{font-family:var(--century);font-size:25pt;line-height:1.8;text-align:center;margin:0 0 8pt}
-.cover .org{font-family:var(--century);font-size:16pt;line-height:1.8;text-align:center;color:#595959;margin:0 0 8pt}
+.cover .org{font-family:var(--century);font-size:16pt;line-height:1.8;text-align:center;color:var(--esquina);margin:0 0 8pt}
 .cover .t36{font-size:36pt;line-height:1.7;text-align:center;margin:0 0 8pt}
 .cover .fld{text-align:left;margin:0 0 8pt}
 .cover .fld b{font-weight:bold}
@@ -98,6 +103,22 @@ td.noex,td.na{background:#EDEDED}           /* gris: no existe / no aplica en es
 .te.l2 .n{width:7.5mm}
 .te a{color:inherit;text-decoration:none}
 a.int{color:var(--link);text-decoration:underline}
+/* indice: efecto al pasar el cursor (solo pantalla; el color sale del tema) */
+.te{transition:color .15s}
+.te .d{transition:border-color .15s}
+@media screen{
+  .te:hover{color:var(--h1);cursor:pointer}
+  .te:hover .d{border-bottom-color:var(--h1)}
+}
+
+/* ---------- temas de los documentos: solo valores de color (la clase va en el body) ---------- */
+body.tema-granada{
+  --h1:#EC0000; --brand:#B30000; --esquina:#B30000;
+  --line:#F2C4C4; --soft:#FFF0F0; --code:#F6EEEE;
+  --th-fondo:#EC0000; --th-texto:#FFFFFF; --th-inf:#B30000; --th-sup:0 none;
+  --portada-fondo:linear-gradient(180deg,rgba(236,0,0,.12) 0%,rgba(236,0,0,.06) 38%,rgba(236,0,0,.02) 72%,rgba(255,255,255,0) 100%);
+  --portada-linea:linear-gradient(90deg,#FF5A5A 0%,#EC0000 45%,#B30000 100%);
+}
 /* Opcion de la aplicacion "Resaltar texto en Consolas": solo cambia el color de la letra. */
 body.consolas-color code,body.consolas-color .mono{color:#467886}
 body.consolas-color a code,body.consolas-color code a{color:var(--link)}

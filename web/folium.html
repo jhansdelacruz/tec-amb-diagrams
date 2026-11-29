@@ -25,6 +25,7 @@
       <button type="button" id="btn-menu" aria-haspopup="menu" aria-expanded="false" aria-label="Más acciones">⋯</button>
       <div id="menu-acciones" role="menu" hidden>
         <button type="button" role="menuitem" id="btn-imprimir">Imprimir borrador</button>
+        <button type="button" role="menuitem" id="btn-config">Configuración</button>
         <button type="button" role="menuitem" id="btn-cambiar">Cambiar aplicación</button>
         <button type="button" role="menuitem" id="btn-recargar">Recargar</button>
       </div>
@@ -46,6 +47,12 @@
     <button type="submit" class="primario">Abrir</button>
   </form>
   <p class="ayuda">Referencia (desarrollo): <a href="/referencia/general">general</a> · <a href="/referencia/repositorio">repositorio</a> · <a href="/referencia/compartidos">compartidos</a></p>
+</main>
+
+<main id="pantalla-config" hidden>
+  <div class="cabecera"><h1>Configuración</h1><button type="button" id="config-volver">Volver al documento</button></div>
+  <p class="ayuda">Vale para la aplicación abierta, no para todo Folium. Se guarda en <code>actual/configuracion.json</code>.</p>
+  <div id="config-contenido"></div>
 </main>
 
 <div id="cuerpo" hidden>
@@ -112,6 +119,7 @@
 <script src="/tablas.js"></script>
 <script src="/imagenes.js"></script>
 <script src="/documento.js"></script>
+<script src="/configuracion.js"></script>
 <script src="/folium.js"></script>
 </body>
 </html>

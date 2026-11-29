@@ -309,7 +309,7 @@ class PruebasImagenYTablas(Base):
 
     def test_configuracion_resaltar_consolas(self):
         self.crear_todo()
-        self.assertEqual(aplicacion.cargar_config(self.app), {"resaltar_consolas": False})   # por defecto
+        self.assertEqual(aplicacion.cargar_config(self.app), {"resaltar_consolas": False, "tema": "arandano"})   # por defecto
         self.assertFalse(self.app.archivo_config.exists())
         versiones.guardar_version(self.app, {"repositorio": "0.1.0"}, DIA1)
         p = versiones.propuesta(self.app, DIA2)
@@ -335,6 +335,32 @@ class PruebasImagenYTablas(Base):
             aplicacion.guardar_config(self.app, {"resaltar_consolas": "si"})
         with self.assertRaises(ValueError):
             aplicacion.guardar_config(self.app, {"otra": True})
+
+    def test_tema_de_los_documentos(self):
+        self.crear_todo()
+        versiones.guardar_version(self.app, {"repositorio": "0.1.0"}, DIA1)
+        self.assertFalse(versiones.propuesta(self.app, DIA2)["hay_cambios"])
+        aplicacion.guardar_config(self.app, {"tema": "granada"})
+        self.assertEqual(aplicacion.cargar_config(self.app)["tema"], "granada")
+        p = versiones.propuesta(self.app, DIA2)
+        self.assertEqual({d: x["cambio"] for d, x in p["documentos"].items()},
+                         {"general": True, "repositorio": True, "compartidos": True})
+        versiones.guardar_version(self.app, {"repositorio": "0.1.1"}, DIA2)
+        nueva = (self.app.versiones("general") / "20260106_demoap_general-v01.html").read_text(encoding="utf-8")
+        vieja = (self.app.versiones("general") / "20260105_demoap_general-v01.html").read_text(encoding="utf-8")
+        self.assertIn('<body class="tema-granada">', nueva)
+        self.assertIn("<body>", vieja)                      # cada version conserva como se veia
+        guardado = json.loads((self.app.versiones("general") / "20260106_demoap_general-v01.json").read_text(encoding="utf-8"))
+        self.assertEqual(guardado["configuracion"]["tema"], "granada")
+        self.assertFalse(versiones.propuesta(self.app, DIA2)["hay_cambios"])
+        aplicacion.guardar_config(self.app, {"tema": "arandano", "resaltar_consolas": True})   # ambos a la vez
+        self.assertEqual(visor.clases_de(aplicacion.cargar_config(self.app)), "consolas-color")
+        aplicacion.guardar_config(self.app, {"tema": "granada"})
+        self.assertEqual(visor.clases_de(aplicacion.cargar_config(self.app)), "tema-granada consolas-color")
+        with self.assertRaises(ValueError):
+            aplicacion.guardar_config(self.app, {"tema": "inexistente"})
+        self.app.archivo_config.write_text('{"tema": "otro", "resaltar_consolas": 3}', encoding="utf-8")
+        self.assertEqual(aplicacion.cargar_config(self.app), {"resaltar_consolas": False, "tema": "arandano"})
 
     def test_archivo_de_imagen_sin_rutas(self):
         self.crear_todo()

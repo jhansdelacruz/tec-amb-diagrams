@@ -129,11 +129,17 @@ class PruebasConsolas(unittest.TestCase):
             aplicacion.guardar_config(self.app, {"resaltar_consolas": activada})
             self.comprobar(self.medir(self.base + "/", marco=True), activada)
 
-    def test_casilla_del_panel_cambia_hoja_y_estado(self):
+    def test_casilla_de_la_pagina_de_configuracion_cambia_hoja_y_estado(self):
         aplicacion.guardar_config(self.app, {"resaltar_consolas": False})
         self.nav.navegar(self.base + "/")
-        self.nav.esperar("window.Folium && Folium.Editor.modelo() && document.querySelector('#props input[type=checkbox]') && !document.querySelector('#props input[type=checkbox]').disabled")
-        self.nav.evaluar("(()=>{const c=[...document.querySelectorAll('#props label.casilla input')].find(i=>i.parentElement.textContent.includes('Consolas'));c.click();})()")
+        self.nav.esperar("window.Folium && Folium.Editor.modelo()")
+        self.assertFalse(self.nav.evaluar("[...document.querySelectorAll('#props label.casilla')].some(l=>l.textContent.includes('Consolas'))"),
+                         "la casilla ya no esta en el panel derecho")
+        self.nav.evaluar("document.getElementById('btn-config').click()")
+        self.nav.esperar("!document.getElementById('pantalla-config').hidden && document.querySelector('#config-contenido label.casilla input')")
+        self.nav.evaluar("document.querySelector('#config-contenido label.casilla input').click()")
+        self.nav.esperar("document.querySelector('#config-contenido label.casilla input').checked")
+        self.nav.evaluar("document.getElementById('config-volver').click()")
         self.nav.esperar("document.getElementById('hoja').contentDocument.body.classList.contains('consolas-color')")
         self.assertTrue(aplicacion.cargar_config(self.app)["resaltar_consolas"])
 

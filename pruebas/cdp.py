@@ -156,6 +156,11 @@ class Navegador:
             raise RuntimeError("Error en la pagina: %s" % json.dumps(r["exceptionDetails"])[:300])
         return r["result"].get("value")
 
+    def captura(self, ruta):
+        """Guarda una captura PNG de lo que se ve en la ventana."""
+        import base64 as b64
+        Path(ruta).write_bytes(b64.b64decode(self.llamar("Page.captureScreenshot", format="png")["data"]))
+
     def raton(self, tipo, x, y, **extra):
         parametros = {"type": tipo, "x": x, "y": y, "button": "left" if tipo != "mouseMoved" or extra.get("buttons") else "none",
                       "clickCount": 1}

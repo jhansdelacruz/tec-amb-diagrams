@@ -271,7 +271,7 @@ def guardar_version(app, pedidas, hoy=None):
         base = nombre_base(app, d, v)
         pagina = visor.generar_html(docs_finales[d], version=v, fecha=fecha_texto,
                                     carpeta_actual=app.actual, tokens=tokens_de(app, vigentes),
-                                    consolas=config["resaltar_consolas"])
+                                    config=config)
         (app.versiones(d) / (base + ".html")).write_text(pagina, encoding="utf-8", newline="\n")
         documentos.guardar_documento(app.versiones(d) / (base + ".json"), docs_finales[d])
         ruta_hashes(app, d, v).write_text(

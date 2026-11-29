@@ -186,3 +186,18 @@ button.peligro{color:var(--error);border-color:#E6B8B4}
 #props .tarjeta.con-aviso{border-color:#E0A100;background:var(--aviso)}
 #props .tarjeta .fila-botones{margin-top:6px}
 #props .tarjeta>input+input{margin-top:6px}
+
+/* ---------- pagina de configuracion ---------- */
+main#pantalla-config{width:min(860px,100%);margin:32px auto;padding:28px 32px;background:var(--panel);
+  border-radius:var(--radio);box-shadow:var(--sombra)}
+main#pantalla-config .cabecera{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px}
+main#pantalla-config h1{font-size:22px;font-weight:600;margin:0}
+main#pantalla-config h2{font-size:16px;font-weight:600;margin:24px 0 6px}
+#config-contenido .temas{display:flex;gap:18px;flex-wrap:wrap;margin:12px 0}
+#config-contenido label.tema{display:block;width:240px;border:2px solid var(--linea);border-radius:var(--radio);
+  padding:8px;cursor:pointer;background:var(--panel)}
+#config-contenido label.tema.elegido{border-color:var(--azul)}
+#config-contenido label.tema iframe{display:block;width:100%;height:190px;border:1px solid var(--linea);
+  border-radius:4px;pointer-events:none;background:#fff}
+#config-contenido label.tema .nombre{display:block;margin-top:8px;font-weight:600}
+#config-contenido label.casilla{display:flex;align-items:center;gap:6px;margin:6px 0}

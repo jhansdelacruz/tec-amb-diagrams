@@ -174,15 +174,27 @@ def aplicar_tokens(doc, tokens):
     return json.loads(texto)
 
 
-def fragmento(doc, version=None, fecha=None, carpeta_actual=None, tokens=None, editable=False, consolas=False):
+def fragmento(doc, version=None, fecha=None, carpeta_actual=None, tokens=None, editable=False, config=None):
     """Contenido del documento (sin pagina) y su configuracion, listos para paginar."""
     doc = aplicar_tokens(doc, tokens)
     cuerpo = []
     html_secciones(doc.get("secciones", []), 1, doc, carpeta_actual, cuerpo, editable)
-    return {"src": "\n".join(cuerpo), "cfg": configuracion(doc, version, fecha), "consolas": bool(consolas)}
+    return {"src": "\n".join(cuerpo), "cfg": configuracion(doc, version, fecha), "clases": clases_de(config)}
 
 
 # ---------- pagina completa ----------
+def clases_de(config):
+    """Clases del body segun la configuracion de la aplicacion (Arandano y Consolas apagado: ninguna)."""
+    config = config or {}
+    clases = []
+    if config.get("tema", "arandano") != "arandano":
+        clases.append("tema-" + config["tema"])
+    if config.get("resaltar_consolas"):
+        clases.append("consolas-color")
+    return " ".join(clases)
+
+
+
 # Marco del editor: sin la barra de vista previa oscura, con el fondo claro de la
 # interfaz y los marcadores de seleccion. No cambia las hojas ni la impresion.
 ESTILO_VISTA = """<style>
@@ -245,10 +257,10 @@ PLANTILLA = """<!DOCTYPE html>
 """
 
 
-def pagina(titulo, barra, cuerpo, config, vista, consolas=False):
+def pagina(titulo, barra, cuerpo, config, vista, clases=""):
     return PLANTILLA.format(
         titulo=html.escape(titulo, quote=False),
-        clase=' class="consolas-color"' if consolas else "",
+        clase=' class="%s"' % html.escape(clases) if clases else "",
         css=(WEB / "estilos.css").read_text(encoding="utf-8"),
         barra=html.escape(barra, quote=False),
         estilo_vista=ESTILO_VISTA if vista else "",
@@ -257,13 +269,31 @@ def pagina(titulo, barra, cuerpo, config, vista, consolas=False):
         js=(WEB / "paginador.js").read_text(encoding="utf-8"))
 
 
-def generar_html(doc, version=None, fecha=None, carpeta_actual=None, tokens=None, consolas=False):
+def generar_html(doc, version=None, fecha=None, carpeta_actual=None, tokens=None, config=None):
     """HTML completo y autonomo. version=None significa borrador."""
-    frag = fragmento(doc, version, fecha, carpeta_actual, tokens, consolas=consolas)
+    frag = fragmento(doc, version, fecha, carpeta_actual, tokens, config=config)
     return pagina("Folium · %s · %s" % (doc["aplicacion"], doc["titulo_pagina"]),
-                  doc["titulo_pagina"], frag["src"], frag["cfg"], vista=False, consolas=consolas)
+                  doc["titulo_pagina"], frag["src"], frag["cfg"], vista=False, clases=clases_de(config))
 
 
 def generar_marco():
     """Marco vacio del editor: el contenido llega despues con FoliumPaginar()."""
     return pagina("Folium · hojas", "Hojas A4", "", None, vista=True)
+
+
+def vista_tema(tema):
+    """Vista previa pequena de un tema: la portada y una tabla, con el CSS real de los documentos."""
+    cuerpo = (
+        '<section class="page cover"><div class="banner"></div><div class="content">'
+        '<p class="c25">&nbsp;</p><p class="org">Organización de ejemplo</p>'
+        '<p class="t36">Título del documento</p><div class="sp12"></div>'
+        '<p class="fld"><b>Aplicación:</b> demo</p><p class="fld"><b>Versión del documento:</b> Borrador</p>'
+        '<h3>Un título de tercer nivel</h3>'
+        '<table data-w="40,50,60"><thead><tr><th>Nombre</th><th>Estado</th><th>Detalle</th></tr></thead><tbody>'
+        '<tr><td><code>recurso-uno</code></td><td>Vigente</td><td>Texto de ejemplo</td></tr>'
+        '<tr><td><code>recurso-dos</code></td><td>Vigente</td><td>Otro texto</td></tr>'
+        '</tbody></table></div></section>')
+    return ('<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><style>%s'
+            'html,body{margin:0;background:#fff;overflow:hidden}body{zoom:.34}.page{box-shadow:none}</style></head>'
+            '<body class="%s">%s</body></html>'
+            % ((WEB / "estilos.css").read_text(encoding="utf-8"), html.escape(clases_de({"tema": tema})), cuerpo))

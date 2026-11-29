@@ -91,7 +91,9 @@ class Manejador(BaseHTTPRequestHandler):
             carpeta = aplicacion.carpeta_recordada(proceso, tracking) if documentos.tracking_valido(tracking) else None
             self.json(200, {"carpeta": carpeta})
         elif ruta == "/api/configuracion":
-            self.con_aplicacion(lambda app: self.json(200, aplicacion.cargar_config(app)))
+            self.con_aplicacion(lambda app: self.json(200, self.config_con_temas(aplicacion.cargar_config(app))))
+        elif re.fullmatch(r"/tema/[a-z]+", ruta) and ruta[6:] in aplicacion.TEMAS:
+            self.responder(200, visor.vista_tema(ruta[6:]).encode("utf-8"), "text/html; charset=utf-8")
         elif ruta == "/api/guardar/propuesta":
             self.con_aplicacion(lambda app: self.json(200, versiones.propuesta(app)))
         elif re.fullmatch(r"/api/ids_fijos/(general|repositorio|compartidos)", ruta):
@@ -135,7 +137,7 @@ class Manejador(BaseHTTPRequestHandler):
                 self.con_aplicacion(lambda app: self.json(200, imagenes.guardar(
                     app.actual, datos.get("datos", ""), datos.get("nombre", ""), datos.get("seccion", ""))))
             elif ruta == "/api/configuracion":
-                self.con_aplicacion(lambda app: self.json(200, aplicacion.guardar_config(app, datos)))
+                self.con_aplicacion(lambda app: self.json(200, self.config_con_temas(aplicacion.guardar_config(app, datos))))
             elif ruta == "/api/guardar":
                 self.con_aplicacion(lambda app: self.json(200, versiones.guardar_version(app, datos)))
             else:
@@ -166,6 +168,9 @@ class Manejador(BaseHTTPRequestHandler):
         except ValueError as e:
             self.json(400, {"error": str(e)})
 
+    def config_con_temas(self, config):
+        return dict(config, temas=[{"id": i, "nombre": n} for i, n in aplicacion.TEMAS.items()])
+
     def leer_documento(self, app, doc):
         """JSON de actual/ tal cual, para que el editor lo cargue."""
         datos = documentos.cargar_documento(app.actual / (doc + ".json"))
@@ -191,7 +196,7 @@ class Manejador(BaseHTTPRequestHandler):
         try:
             res = visor.fragmento(datos, carpeta_actual=app.actual, editable=True,
                                   tokens=versiones.tokens_de(app, vigentes),
-                                  consolas=aplicacion.cargar_config(app)["resaltar_consolas"])
+                                  config=aplicacion.cargar_config(app))
         except (KeyError, TypeError, ValueError, AttributeError) as e:
             raise ValueError("El documento no se puede mostrar (%s)." % e)
         self.json(200, res)
@@ -220,7 +225,7 @@ class Manejador(BaseHTTPRequestHandler):
         vigentes = {d: versiones.ultima(app, d) for d in ("repositorio", "compartidos")}
         pagina = visor.generar_html(datos, carpeta_actual=app.actual,
                                     tokens=versiones.tokens_de(app, vigentes),
-                                    consolas=aplicacion.cargar_config(app)["resaltar_consolas"])
+                                    config=aplicacion.cargar_config(app))
         self.responder_impresion(pagina, "%s_%s_borrador" % (app.slug, doc))
 
     def responder_impresion(self, pagina, titulo):

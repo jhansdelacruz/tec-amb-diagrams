@@ -104,7 +104,9 @@
       const w = ventana();
       const y = w.scrollY;
       await w.FoliumPaginar(r.src, r.cfg);
-      w.document.body.classList.toggle("consolas-color", !!r.consolas);
+      const cuerpo = w.document.body.classList;
+      Array.from(cuerpo).filter((c) => c === "consolas-color" || c.startsWith("tema-")).forEach((c) => cuerpo.remove(c));
+      (r.clases || "").split(" ").filter(Boolean).forEach((c) => cuerpo.add(c));
       w.scrollTo(0, y);
       documento().querySelectorAll("img").forEach((i) => { i.draggable = false; });
       quitarAuxiliares();

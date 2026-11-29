@@ -16,11 +16,14 @@
   }
 
   F.recargarEstado = cargarEstado;
+  F.mostrar = () => pintar();
 
   function pintar() {
     const abierta = estado.abierta;
     $("pantalla-abrir").hidden = abierta;
-    $("cuerpo").hidden = !abierta;
+    const config = abierta && !!F.Configuracion && F.Configuracion.abierta;
+    $("cuerpo").hidden = !abierta || config;
+    $("pantalla-config").hidden = !config;
     $("pestanas").hidden = !abierta;
     $("acciones").hidden = !abierta;
     $("app-info").hidden = !abierta;
@@ -232,9 +235,11 @@
   document.addEventListener("click", () => menu(false));
   document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") menu(false); });
 
+  $("btn-config").addEventListener("click", () => { menu(false); F.Configuracion.abrir(); });
   $("btn-cambiar").addEventListener("click", async () => {
     menu(false);
     await F.Editor.guardarYa();
+    F.Configuracion.abierta = false;
     estado = await api("/api/cerrar", {});
     $("abrir-tracking").value = "";
     $("abrir-carpeta").value = estado.carpeta_defecto;
@@ -258,7 +263,7 @@
     } catch (e) { ventana.close(); F.avisar(e.message); }
   });
   document.querySelectorAll("#pestanas button").forEach((b) =>
-    b.addEventListener("click", () => { activo = b.dataset.doc; pintarPestanas(); mostrarDocumento(); }));
+    b.addEventListener("click", () => { F.Configuracion.abierta = false; pintar(); activo = b.dataset.doc; pintarPestanas(); mostrarDocumento(); }));
 
   /* ---------- guardar version ---------- */
   const dlg = $("dlg-guardar");

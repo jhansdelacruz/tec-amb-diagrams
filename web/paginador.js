@@ -102,7 +102,7 @@ async function paginar(fuenteHtml, config){
     const txt=t.el._num ? t.el.textContent.replace(/^(\d+\.|[a-z]\))/,'') : t.el.textContent;
     const d=document.createElement('div'); d.className='te'+(l2?' l2':'');
     d.innerHTML='<span class="n">'+t.el._num+'</span><span class="x"></span><span class="d"></span><span class="p">'+pageNum+'</span>';
-    const a=document.createElement('a'); a.href='#'+t.el.id; a.textContent=txt; d.querySelector('.x').appendChild(a);
+    const a=document.createElement('a'); a.href='#'+t.el.id; a.textContent=txt; d.querySelector('.x').appendChild(a); d.addEventListener('click',e=>{if(e.target.tagName!=='A') a.click();});
     return d;
   }
   const tocPages=[[]]; let tocUsed=0;
