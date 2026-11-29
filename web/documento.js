@@ -114,11 +114,37 @@
     })]));
   }
 
+  /* ---------- configuracion de la aplicacion (vale para los tres documentos) ---------- */
+  function pintarConfiguracion(cont) {
+    cont.appendChild(subtitulo("Configuración"));
+    const c = el("input", { type: "checkbox" });
+    c.disabled = true;
+    const etiqueta = el("label", { class: "casilla" }, [c, " Resaltar texto en Consolas"]);
+    cont.appendChild(etiqueta);
+    cont.appendChild(el("p", { class: "ayuda", texto: "Pone en color #467886 el texto en Consolas (celdas de tipo identificador y lo escrito entre acentos graves). Vale para los tres documentos: al cambiarla, los tres quedan con cambios y salen con versión nueva al guardar. Un enlace conserva su color y su subrayado." }));
+    F.api("/api/configuracion").then((cfg) => {
+      c.checked = !!cfg.resaltar_consolas;
+      c.disabled = false;
+    }).catch(() => {});
+    c.addEventListener("change", async () => {
+      c.disabled = true;
+      try {
+        await F.api("/api/configuracion", { resaltar_consolas: c.checked });
+        await F.Editor.guardarYa();
+        await F.recargarEstado();
+        const m = E().modelo();
+        if (m) await F.Hoja.render(m);
+      } catch (e) { F.avisar(e.message); c.checked = !c.checked; }
+      c.disabled = false;
+    });
+  }
+
   D.pintar = function (cont, modelo) {
     cont.appendChild(el("h3", { class: "subtitulo primero", texto: "Documento" }));
     cont.appendChild(el("p", { class: "ayuda", texto: "Selecciona una sección o un bloque, en la estructura o en la hoja, para ver sus propiedades." }));
     pintarPortada(cont, modelo);
     pintarEstados(cont, modelo);
+    pintarConfiguracion(cont);
     D.marcar();
   };
 

@@ -90,6 +90,8 @@ class Manejador(BaseHTTPRequestHandler):
             _, proceso = configuracion.directorios()
             carpeta = aplicacion.carpeta_recordada(proceso, tracking) if documentos.tracking_valido(tracking) else None
             self.json(200, {"carpeta": carpeta})
+        elif ruta == "/api/configuracion":
+            self.con_aplicacion(lambda app: self.json(200, aplicacion.cargar_config(app)))
         elif ruta == "/api/guardar/propuesta":
             self.con_aplicacion(lambda app: self.json(200, versiones.propuesta(app)))
         elif re.fullmatch(r"/api/ids_fijos/(general|repositorio|compartidos)", ruta):
@@ -132,6 +134,8 @@ class Manejador(BaseHTTPRequestHandler):
             elif ruta == "/api/imagen":
                 self.con_aplicacion(lambda app: self.json(200, imagenes.guardar(
                     app.actual, datos.get("datos", ""), datos.get("nombre", ""), datos.get("seccion", ""))))
+            elif ruta == "/api/configuracion":
+                self.con_aplicacion(lambda app: self.json(200, aplicacion.guardar_config(app, datos)))
             elif ruta == "/api/guardar":
                 self.con_aplicacion(lambda app: self.json(200, versiones.guardar_version(app, datos)))
             else:
@@ -186,7 +190,8 @@ class Manejador(BaseHTTPRequestHandler):
         vigentes = {d: versiones.ultima(app, d) for d in ("repositorio", "compartidos")}
         try:
             res = visor.fragmento(datos, carpeta_actual=app.actual, editable=True,
-                                  tokens=versiones.tokens_de(app, vigentes))
+                                  tokens=versiones.tokens_de(app, vigentes),
+                                  consolas=aplicacion.cargar_config(app)["resaltar_consolas"])
         except (KeyError, TypeError, ValueError, AttributeError) as e:
             raise ValueError("El documento no se puede mostrar (%s)." % e)
         self.json(200, res)
@@ -214,7 +219,8 @@ class Manejador(BaseHTTPRequestHandler):
             return
         vigentes = {d: versiones.ultima(app, d) for d in ("repositorio", "compartidos")}
         pagina = visor.generar_html(datos, carpeta_actual=app.actual,
-                                    tokens=versiones.tokens_de(app, vigentes))
+                                    tokens=versiones.tokens_de(app, vigentes),
+                                    consolas=aplicacion.cargar_config(app)["resaltar_consolas"])
         self.responder_impresion(pagina, "%s_%s_borrador" % (app.slug, doc))
 
     def responder_impresion(self, pagina, titulo):

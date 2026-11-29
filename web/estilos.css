@@ -6,7 +6,7 @@
    Encabezado/pie a 12,5 mm del borde (708).
    ===================================================================== */
 :root{
-  --ink:#1A1A1A; --muted:#595959; --h1:#0070C0; --brand:#0F4761; --link:#467886;
+  --ink:#1A1A1A; --muted:#595959; --h1:#0070C0; --brand:#0F4761; --link:#0070C0;
   --line:#C9D3DD; --soft:#F3F7FB; --code:#EEF2F6;
   --serif:Georgia,Gelasio,"Times New Roman",serif;
   --century:"Century","Century Schoolbook","TeX Gyre Schola",Georgia,Gelasio,serif;
@@ -98,6 +98,9 @@ td.noex,td.na{background:#EDEDED}           /* gris: no existe / no aplica en es
 .te.l2 .n{width:7.5mm}
 .te a{color:inherit;text-decoration:none}
 a.int{color:var(--link);text-decoration:underline}
+/* Opcion de la aplicacion "Resaltar texto en Consolas": solo cambia el color de la letra. */
+body.consolas-color code,body.consolas-color .mono{color:#467886}
+body.consolas-color a code,body.consolas-color code a{color:var(--link)}
 
 #src,#measure{position:absolute;left:-10000px;top:0;width:150mm;visibility:hidden;display:flex;flex-direction:column}
 #src>*{flex:none}

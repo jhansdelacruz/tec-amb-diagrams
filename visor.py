@@ -174,12 +174,12 @@ def aplicar_tokens(doc, tokens):
     return json.loads(texto)
 
 
-def fragmento(doc, version=None, fecha=None, carpeta_actual=None, tokens=None, editable=False):
+def fragmento(doc, version=None, fecha=None, carpeta_actual=None, tokens=None, editable=False, consolas=False):
     """Contenido del documento (sin pagina) y su configuracion, listos para paginar."""
     doc = aplicar_tokens(doc, tokens)
     cuerpo = []
     html_secciones(doc.get("secciones", []), 1, doc, carpeta_actual, cuerpo, editable)
-    return {"src": "\n".join(cuerpo), "cfg": configuracion(doc, version, fecha)}
+    return {"src": "\n".join(cuerpo), "cfg": configuracion(doc, version, fecha), "consolas": bool(consolas)}
 
 
 # ---------- pagina completa ----------
@@ -218,7 +218,7 @@ PLANTILLA = """<!DOCTYPE html>
 <style>
 {css}</style>
 </head>
-<body>
+<body{clase}>
 
 {estilo_vista}<div class="bar">
   <span><b>Folium</b> &nbsp;{barra} · Hojas A4</span>
@@ -245,9 +245,10 @@ PLANTILLA = """<!DOCTYPE html>
 """
 
 
-def pagina(titulo, barra, cuerpo, config, vista):
+def pagina(titulo, barra, cuerpo, config, vista, consolas=False):
     return PLANTILLA.format(
         titulo=html.escape(titulo, quote=False),
+        clase=' class="consolas-color"' if consolas else "",
         css=(WEB / "estilos.css").read_text(encoding="utf-8"),
         barra=html.escape(barra, quote=False),
         estilo_vista=ESTILO_VISTA if vista else "",
@@ -256,11 +257,11 @@ def pagina(titulo, barra, cuerpo, config, vista):
         js=(WEB / "paginador.js").read_text(encoding="utf-8"))
 
 
-def generar_html(doc, version=None, fecha=None, carpeta_actual=None, tokens=None):
+def generar_html(doc, version=None, fecha=None, carpeta_actual=None, tokens=None, consolas=False):
     """HTML completo y autonomo. version=None significa borrador."""
-    frag = fragmento(doc, version, fecha, carpeta_actual, tokens)
+    frag = fragmento(doc, version, fecha, carpeta_actual, tokens, consolas=consolas)
     return pagina("Folium · %s · %s" % (doc["aplicacion"], doc["titulo_pagina"]),
-                  doc["titulo_pagina"], frag["src"], frag["cfg"], vista=False)
+                  doc["titulo_pagina"], frag["src"], frag["cfg"], vista=False, consolas=consolas)
 
 
 def generar_marco():

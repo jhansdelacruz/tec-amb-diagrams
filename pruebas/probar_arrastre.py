@@ -205,6 +205,30 @@ class PruebasArrastre(unittest.TestCase):
         self.esperar_guardado()
         self.assertEqual(self.total(), antes + 1)
 
+    def test_mover_tabla_por_la_hoja(self):
+        """Una tabla arrastrada por su asa sobre la hoja cambia de seccion, una sola vez."""
+        es_tabla = lambda b: b["tipo"] == "tabla" and any(c["id"] == "dev" for c in b["columnas"])
+        origen = self.bloques(es_tabla)
+        self.assertEqual(len(origen), 1)
+        seccion, bloque = origen[0].split("/")
+        total = self.total()
+        destino_sec = "versiones" if seccion != "versiones" else "descripcion"
+        destino_bloque = [b for b in self.bloques(lambda b: b["tipo"] != "tabla") if b.startswith(destino_sec + "/")][0].split("/")[1]
+        self.nav.evaluar("%s.querySelector('[data-ref=\"b:%s:%s\"]').scrollIntoView({block:'center'})" % (IF, destino_sec, destino_bloque))
+        time.sleep(0.4)
+        x0, y0 = self.asa(seccion, bloque)
+        destino = self.pos('[data-ref="b:%s:%s"]' % (destino_sec, destino_bloque))
+        if not (80 < destino["t"] < 800):
+            self.skipTest("el destino no cabe en pantalla con esta ventana")
+        self.assertTrue(self.nav.arrastrar(x0, y0, destino["l"] + destino["w"] / 2, destino["t"] + 2))
+        self.esperar_guardado()
+        self.assertEqual(self.total(), total)
+        self.assertEqual([s.split("/")[0] for s in self.bloques(es_tabla)], [destino_sec])
+        self.nav.evaluar("Folium.Editor.deshacer()")
+        self.esperar_guardado()
+        self.assertEqual([s.split("/")[0] for s in self.bloques(es_tabla)], [seccion])
+        self.assertEqual(self.total(), total)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

@@ -124,6 +124,18 @@ El color de una celda de estado sale de su texto:
 
 La lista es configurable en `estados` de cada documento: `{"texto": "En uso", "color": "ninguno"}`. Una celda de columna estado con un texto que no está en la lista, que no es un caso especial y que no tiene `color` es un error de validación.
 
+## 5 bis. Configuración de la aplicación
+
+`actual/configuracion.json` (junto a los tres JSON; una sola para los tres documentos). Si no existe o le falta una clave, vale el valor por defecto.
+
+```json
+{"resaltar_consolas": false}
+```
+
+- `resaltar_consolas` (por defecto `false`): con `true`, todo el texto en Consolas (celdas de tipo identificador y lo escrito entre acentos graves, en tablas y párrafos) sale en color `#467886`; solo cambia el color de la letra. Un enlace, o lo que esté dentro de uno, conserva `#0070C0` con subrayado.
+- Cada versión guardada lleva en su JSON `"configuracion": {...}` con el valor que tenía al guardarse; las versiones anteriores a esta opción se leen con los valores por defecto. El HTML guardado marca `<body class="consolas-color">` cuando estaba activada.
+- La configuración cuenta como parte de los tres documentos: cambiarla los marca como cambiados y el siguiente "Guardar versión" saca los tres con versión nueva.
+
 ## 6. Secretos
 
 Nunca se guardan contraseñas ni valores de secretos; solo dónde están. La detección de posibles secretos es una **advertencia** y no bloquea, para evitar falsos positivos.

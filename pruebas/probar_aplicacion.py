@@ -284,6 +284,58 @@ class PruebasImagenYTablas(Base):
         pagina = (self.app.versiones("general") / "20260105_demoap_general-v01.html").read_text(encoding="utf-8")
         self.assertIn("data:image/png;base64,", pagina)             # la version ya lleva la imagen incrustada
 
+    def test_imagenes_del_historial_no_se_borran_hasta_otro_guardado(self):
+        self.crear_todo()
+        carpeta = self.app.actual / "imagenes"
+        carpeta.mkdir(exist_ok=True)
+        (carpeta / "reemplazada.png").write_bytes(b"\x89PNG uno")
+        (carpeta / "sin-uso.png").write_bytes(b"\x89PNG dos")
+        gen = self.leer("general")
+        gen["secciones"][0]["bloques"].append({"tipo": "imagen", "id": "b1", "alto_mm": 50, "archivo": "en-uso.png"})
+        (carpeta / "en-uso.png").write_bytes(b"\x89PNG tres")
+        self.escribir("general", gen)
+        # el navegador dice que reemplazada.png sigue en su historial de deshacer
+        r = versiones.guardar_version(self.app, {"repositorio": "0.1.0",
+                                                 "imagenes_en_historial": ["reemplazada.png", "imagenes/en-uso.png", "../x.png"]}, DIA1)
+        self.assertEqual(r["imagenes_borradas"], ["sin-uso.png"])
+        self.assertEqual(sorted(p.name for p in carpeta.iterdir()), ["en-uso.png", "reemplazada.png"])
+        # en un guardado posterior, ya fuera del historial, se borra
+        gen = self.leer("general")
+        gen["titulo_pagina"] = gen["titulo_pagina"] + " b"
+        self.escribir("general", gen)
+        r = versiones.guardar_version(self.app, {"imagenes_en_historial": ["en-uso.png"]}, DIA2)
+        self.assertEqual(r["imagenes_borradas"], ["reemplazada.png"])
+        self.assertEqual([p.name for p in carpeta.iterdir()], ["en-uso.png"])
+
+    def test_configuracion_resaltar_consolas(self):
+        self.crear_todo()
+        self.assertEqual(aplicacion.cargar_config(self.app), {"resaltar_consolas": False})   # por defecto
+        self.assertFalse(self.app.archivo_config.exists())
+        versiones.guardar_version(self.app, {"repositorio": "0.1.0"}, DIA1)
+        p = versiones.propuesta(self.app, DIA2)
+        self.assertFalse(p["hay_cambios"])
+        # cambiar la casilla marca los tres documentos como cambiados
+        aplicacion.guardar_config(self.app, {"resaltar_consolas": True})
+        self.assertEqual(self.app.archivo_config.parent, self.app.actual)
+        p = versiones.propuesta(self.app, DIA2)
+        self.assertEqual({d: x["cambio"] for d, x in p["documentos"].items()},
+                         {"general": True, "repositorio": True, "compartidos": True})
+        r = versiones.guardar_version(self.app, {"repositorio": "0.1.1"}, DIA2)
+        self.assertEqual(sorted(i["documento"] for i in r["imprimir"]), ["compartidos", "general", "repositorio"])
+        # cada version conserva como se veia
+        nueva = (self.app.versiones("general") / "20260106_demoap_general-v01.html").read_text(encoding="utf-8")
+        vieja = (self.app.versiones("general") / "20260105_demoap_general-v01.html").read_text(encoding="utf-8")
+        self.assertIn('<body class="consolas-color">', nueva)
+        self.assertNotIn("consolas-color\">", vieja.split("<style>")[0] + vieja.split("</style>")[1])
+        self.assertFalse(versiones.propuesta(self.app, DIA2)["hay_cambios"])
+        # y volver a desactivarla es otro cambio en los tres
+        aplicacion.guardar_config(self.app, {"resaltar_consolas": False})
+        self.assertTrue(all(x["cambio"] for x in versiones.propuesta(self.app, DIA2)["documentos"].values()))
+        with self.assertRaises(ValueError):
+            aplicacion.guardar_config(self.app, {"resaltar_consolas": "si"})
+        with self.assertRaises(ValueError):
+            aplicacion.guardar_config(self.app, {"otra": True})
+
     def test_archivo_de_imagen_sin_rutas(self):
         self.crear_todo()
         gen = self.leer("general")

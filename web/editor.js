@@ -16,6 +16,13 @@
   let temporizadores = {};
   let colaGuardado = Promise.resolve();
 
+  /* Archivos de imagen que aparecen en el historial (deshacer y rehacer) de cualquier documento. */
+  E.imagenesEnHistorial = function () {
+    const nombres = new Set();
+    Object.values(E.modelos).forEach((m) => m.imagenesEnHistorial().forEach((n) => nombres.add(n)));
+    return Array.from(nombres);
+  };
+
   E.modelo = () => E.modelos[E.activo] || null;
   E.problemas = () => (F.problemasActivos ? F.problemasActivos() : []);
 

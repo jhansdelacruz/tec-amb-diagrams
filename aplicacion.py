@@ -11,6 +11,9 @@ CAMPOS_PORTADA = ("proyecto", "aplicacion", "organizacion", "lider", "responsabl
                   "clasificacion", "repositorio")
 
 
+CONFIG_DEFECTO = {"resaltar_consolas": False}
+
+
 class Aplicacion:
     def __init__(self, tracking, trabajo, proceso_raiz):
         self.tracking = tracking.upper()
@@ -23,6 +26,10 @@ class Aplicacion:
 
     def versiones(self, doc):
         return self.proceso / "versiones" / doc
+
+    @property
+    def archivo_config(self):
+        return self.actual / "configuracion.json"
 
     @property
     def documentacion(self):
@@ -106,3 +113,29 @@ def crear_documentacion(app, datos):
             texto = texto.replace("{%s}" % campo, json.dumps(valor, ensure_ascii=False)[1:-1])
         documentos.guardar_documento(app.actual / (doc + ".json"), json.loads(texto))
     return faltan
+
+
+def cargar_config(app):
+    """Configuracion de la aplicacion (una para los tres documentos); lo que falta, por defecto."""
+    config = dict(CONFIG_DEFECTO)
+    try:
+        datos = json.loads(app.archivo_config.read_text(encoding="utf-8"))
+        for clave in CONFIG_DEFECTO:
+            if isinstance(datos.get(clave), bool):
+                config[clave] = datos[clave]
+    except (OSError, ValueError, AttributeError):
+        pass
+    return config
+
+
+def guardar_config(app, datos):
+    """Valida y escribe actual/configuracion.json. Devuelve la configuracion resultante."""
+    if not isinstance(datos, dict):
+        raise ValueError("La configuración recibida no es válida.")
+    config = cargar_config(app)
+    for clave, valor in datos.items():
+        if clave not in CONFIG_DEFECTO or not isinstance(valor, bool):
+            raise ValueError("Configuración no válida: %s." % clave)
+        config[clave] = valor
+    documentos.guardar_documento(app.archivo_config, config)
+    return config

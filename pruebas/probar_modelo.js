@@ -418,4 +418,15 @@ prueba("mover un bloque de imagen es una sola operacion (un paso en deshacer, si
   assert.strictEqual(typeof nuevo, "string");
 });
 
+prueba("las imagenes del historial incluyen las de pasos que ya no estan en el documento", () => {
+  const m = new Modelo("general", doc());
+  const b = m.agregarImagen("a", null, "vieja-11111111.png", 50);
+  m.imagenArchivo("a", b, "nueva-22222222.png");
+  assert.deepStrictEqual(m.imagenesEnHistorial().sort(), ["nueva-22222222.png", "vieja-11111111.png"]);
+  m.deshacer(); m.deshacer();                               // el documento ya no tiene ninguna; el rehacer si
+  assert.deepStrictEqual(m.imagenesEnHistorial().sort(), ["nueva-22222222.png", "vieja-11111111.png"]);
+  m.agregarImagen("a", null, "otra-33333333.png", 50);       // un cambio nuevo vacia el rehacer
+  assert.deepStrictEqual(m.imagenesEnHistorial().sort(), ["otra-33333333.png"]);
+});
+
 console.log("\n" + pruebas + " pruebas del modelo correctas");

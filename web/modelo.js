@@ -68,6 +68,18 @@
       return true;
     }
 
+    /* Nombres de archivo de imagen en el documento y en todo su historial. */
+    imagenesEnHistorial() {
+      const nombres = new Set();
+      [JSON.stringify(this.doc)].concat(this.antes, this.despues).forEach((s) => {
+        for (const m of s.matchAll(/"archivo":("(?:[^"\\]|\\.)*")/g)) {
+          const n = JSON.parse(m[1]).split("/").pop();
+          if (n) nombres.add(n);
+        }
+      });
+      return Array.from(nombres);
+    }
+
     esFijo(id) { return this.fijos.has(id); }
 
     /* ---------- consultas del arbol ---------- */

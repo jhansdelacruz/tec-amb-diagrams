@@ -15,6 +15,8 @@
     pintar();
   }
 
+  F.recargarEstado = cargarEstado;
+
   function pintar() {
     const abierta = estado.abierta;
     $("pantalla-abrir").hidden = abierta;
@@ -323,6 +325,7 @@
     $("guardar-error").hidden = true;
     const pedidas = {};
     document.querySelectorAll("#guardar-contenido input").forEach((i) => { if (!i.disabled) pedidas[i.dataset.doc] = i.value.trim(); });
+    pedidas.imagenes_en_historial = F.Editor.imagenesEnHistorial();   // se conservan mientras se puedan deshacer
     try {
       const r = await api("/api/guardar", pedidas);
       mostrarResultado(r);

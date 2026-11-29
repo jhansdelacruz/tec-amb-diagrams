@@ -7,6 +7,7 @@ import re
 import shutil
 from pathlib import Path
 
+import aplicacion
 import documentos
 import validacion
 import visor
@@ -128,6 +129,9 @@ def difiere_de_guardada(app, d, doc, version, con_vigentes=False):
     guardada = cargar_guardada(app, d, version)
     if not con_vigentes:
         doc, guardada = sin_vigentes(doc), sin_vigentes(guardada)
+    # la configuracion de la aplicacion cuenta como parte de los tres documentos
+    doc = dict(doc, configuracion=aplicacion.cargar_config(app))
+    guardada = dict(guardada, configuracion=dict(aplicacion.CONFIG_DEFECTO, **guardada.get("configuracion", {})))
     return doc != guardada or hashes_imagenes(app, doc) != hashes_guardados(app, d, version)
 
 
@@ -189,13 +193,14 @@ def tokens_de(app, vigentes):
     return tokens
 
 
-def limpiar_imagenes(app):
+def limpiar_imagenes(app, conservar=()):
     """Borra de actual/imagenes/ las que ningun bloque de los tres documentos usa (las versiones
-    guardadas ya las llevan incrustadas). Devuelve los nombres borrados."""
+    guardadas ya las llevan incrustadas), salvo las de `conservar` (las que el navegador aun tiene
+    en el historial de deshacer). Devuelve los nombres borrados."""
     carpeta = app.actual / "imagenes"
     if not carpeta.is_dir():
         return []
-    usadas = set()
+    usadas = {Path(str(n)).name for n in conservar}
     for doc in cargar_actuales(app).values():
         if doc:
             usadas.update(imagenes_de(doc))
@@ -252,7 +257,8 @@ def guardar_version(app, pedidas, hoy=None):
     carpeta_pdf = app.documentacion / nuevas["general"]
     if carpeta_pdf.exists():
         raise ValueError("Ya existe la carpeta %s." % carpeta_pdf.name)
-    docs_finales = dict(actuales, general=general)
+    config = aplicacion.cargar_config(app)
+    docs_finales = {d: dict(doc, configuracion=config) for d, doc in dict(actuales, general=general).items()}
     for d, v in nuevas.items():
         base = nombre_base(app, d, v)
         for ext in (".html", ".json", ".imagenes.json"):
@@ -264,7 +270,8 @@ def guardar_version(app, pedidas, hoy=None):
     for d, v in nuevas.items():
         base = nombre_base(app, d, v)
         pagina = visor.generar_html(docs_finales[d], version=v, fecha=fecha_texto,
-                                    carpeta_actual=app.actual, tokens=tokens_de(app, vigentes))
+                                    carpeta_actual=app.actual, tokens=tokens_de(app, vigentes),
+                                    consolas=config["resaltar_consolas"])
         (app.versiones(d) / (base + ".html")).write_text(pagina, encoding="utf-8", newline="\n")
         documentos.guardar_documento(app.versiones(d) / (base + ".json"), docs_finales[d])
         ruta_hashes(app, d, v).write_text(
@@ -288,4 +295,4 @@ def guardar_version(app, pedidas, hoy=None):
             avisos.append("No se encontró el PDF anterior %s; cópialo a mano en la carpeta nueva." % nombre)
     return {"carpeta": str(carpeta_pdf), "version_general": nuevas["general"],
             "imprimir": imprimir, "copiados": copiados, "avisos": avisos,
-            "imagenes_borradas": limpiar_imagenes(app)}
+            "imagenes_borradas": limpiar_imagenes(app, pedidas.get("imagenes_en_historial") or [])}
