@@ -1,0 +1,99 @@
+<h1 data-id="cuenta-eks">Cuenta EKS · cpeeks-repository</h1>
+<table data-w="20,90,40">
+ <thead><tr><th>Ambiente</th><th>Repositorio</th><th>Cuenta</th></tr></thead>
+ <tbody>
+  <tr><td>DEV</td><td><span class="lnk">cgs-infrapl-cpe-cpeeks-dev-resources-th</span></td><td>885268411452</td></tr>
+  <tr><td>PRE</td><td><span class="lnk">cgs-infrapl-cpe-cpeeks-pre-resources-th</span></td><td>458284369113</td></tr>
+  <tr><td>PRO</td><td><span class="lnk">cgs-infrapl-cpe-cpeeks-pro-resources-th</span></td><td>203171087866</td></tr>
+ </tbody>
+</table>
+<p class="note">Recursos creados en cpeeks-repository, más los creados a mano en esta cuenta (indicados en la nota). La versión vigente está en la sección 2.</p>
+<h2 data-id="eks-seguridad">Seguridad, identidad y conformidad</h2>
+<h3>Rol IAM (IRSA)</h3>
+<table data-w="42,28,18,18,18,26">
+ <thead><tr><th>Recurso</th><th>Propósito</th><th>DEV</th><th>PRE</th><th>PRO</th><th>Nota</th></tr></thead>
+ <tbody>
+  <tr><td><code>nexhub-neg-dynamodb-{amb}-role</code></td><td>Microservicios de negocio hacia DynamoDB en Workload</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td></td></tr>
+  <tr><td><code>nexhub-tec-services-{amb}-role</code></td><td>Microservicios técnicos hacia S3 y otros servicios</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td></td></tr>
+  <tr><td><code>external-secrets-nexhub</code></td><td>External Secrets de nexhub hacia Secrets Manager</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="n">Mismo nombre en los tres ambientes</td></tr>
+  <tr><td><code>nexhub-tec-batch-{amb}-role</code></td><td>Proceso batch</td><td class="pend">Pendiente</td><td class="uso">En uso</td><td class="noex">No existe</td><td class="n">Homologar en DEV; en PRO no se requiere</td></tr>
+  <tr><td><code>nexhub-neg-legacy-{amb}-role</code></td><td>Versión anterior de los microservicios</td><td class="sin">Sin uso</td><td class="sin">Sin uso</td><td class="noex">No existe</td><td class="n">Candidato a eliminar</td></tr>
+ </tbody>
+</table>
+<h3>Rol IAM de servicio</h3>
+<table data-w="20,26,26,26,26,26">
+ <thead><tr><th>Recurso</th><th>Usado por</th><th>DEV</th><th>PRE</th><th>PRO</th><th>Nota</th></tr></thead>
+ <tbody>
+  <tr><td>Rol de la Lambda authorizer</td><td><code>cpe{env}ae1lamnexhubgene002</code></td><td>En uso<br><code>nexhub-authorizer-dev-role</code></td><td>En uso<br><code>nexhub_authorizer_pre</code></td><td>En uso<br><code>lambda-authorizer-nexhub-pro</code></td><td class="n">Nombres no homologados</td></tr>
+ </tbody>
+</table>
+<h3>Secrets Manager</h3>
+<table data-w="42,28,18,18,18,26">
+ <thead><tr><th>Recurso</th><th>Propósito</th><th>DEV</th><th>PRE</th><th>PRO</th><th>Nota</th></tr></thead>
+ <tbody>
+  <tr><td><code>/{amb}/nexhub/postgresql</code></td><td>Credenciales del usuario de aplicación del RDS</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="n">Creado a mano</td></tr>
+  <tr><td><code>/{amb}/nexhub/gesintel</code></td><td>Credenciales del proveedor Gesintel</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="n">Creado a mano; valor enviado por el equipo</td></tr>
+  <tr><td><code>/{amb}/nexhub/celmedia</code></td><td>Credenciales del proveedor Celmedia (OTP y correo)</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="pend">Pendiente</td><td class="n">Creado a mano; valor enviado por el equipo; falta en PRO</td></tr>
+  <tr><td><code>/{amb}/nexhub/sky</code></td><td>Credenciales del proveedor Sky</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="n">Creado a mano; valor enviado por el equipo</td></tr>
+  <tr><td><code>/{amb}/nexhub/facephi</code></td><td>Credenciales del proveedor Facephi</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="n">Creado a mano; valor enviado por el equipo</td></tr>
+  <tr><td><code>/{amb}/nexhub/contactanos</code></td><td>Credenciales del servidor Contáctanos</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="n">Creado a mano; valor enviado por el equipo</td></tr>
+  <tr><td><code>/{amb}/nexhub/modelica</code></td><td>Credenciales del proveedor Modélica</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="n">Creado a mano; valor enviado por el equipo</td></tr>
+  <tr><td><code>/{amb}/nexhub/qurable</code></td><td>Token del proveedor Qurable</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="n">Creado a mano; valor enviado por el equipo</td></tr>
+  <tr><td><code>/{amb}/nexhub/lambda</code></td><td>Secreto JWT de la Lambda authorizer</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="n">Creado a mano</td></tr>
+ </tbody>
+</table>
+<h3>Cognito</h3>
+<table data-w="42,28,18,18,18,26">
+ <thead><tr><th>Recurso</th><th>Propósito</th><th>DEV</th><th>PRE</th><th>PRO</th><th>Nota</th></tr></thead>
+ <tbody>
+  <tr><td><code>cpe{env}ae1cognexhubgene001</code></td><td>User pool y app client de la API</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td></td></tr>
+ </tbody>
+</table>
+<h3>Certificado ACM</h3>
+<p class="note" data-kwn>Dominios base por ambiente:</p>
+<table data-w="24,42,42,42">
+ <thead><tr><th>Tipo</th><th>DEV</th><th>PRE</th><th>PRO</th></tr></thead>
+ <tbody>
+  <tr><td>Interno</td><td><code>*.sva.cloud.scf.dev.corp</code></td><td><code>*.sva.cloud.scf.pre.corp</code></td><td><code>*.sva.cloud.scf.corp</code></td></tr>
+  <tr><td>Público</td><td class="na">No aplica</td><td><code>*.santanderconsumer.com.pe</code></td><td><code>*.santanderconsumer.com.pe</code></td></tr>
+ </tbody>
+</table>
+<table data-w="20,22,32,32,34,10">
+ <thead><tr><th>Certificado</th><th>Propósito</th><th>DEV</th><th>PRE</th><th>PRO</th><th>Nota</th></tr></thead>
+ <tbody>
+  <tr><td>Certificado de la API</td><td>Exposición de la API de nexhub</td><td>Interno<br><span class="fq">apis-nexhub.sva.cloud.scf.dev.corp</span></td><td>Público<br><span class="fq">api-uat.santanderconsumer.com.pe</span></td><td>Público<br><span class="fq">api-apptarjetas.santanderconsumer.com.pe</span></td><td></td></tr>
+ </tbody>
+</table>
+<h2 data-id="eks-computo">Cómputo</h2>
+<h3>Lambda</h3>
+<table data-w="42,28,18,18,18,26">
+ <thead><tr><th>Recurso</th><th>Propósito</th><th>DEV</th><th>PRE</th><th>PRO</th><th>Nota</th></tr></thead>
+ <tbody>
+  <tr><td><code>cpe{env}ae1lamnexhubgene002</code></td><td>Authorizer de la API (el módulo crea su grupo de logs)</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td></td></tr>
+ </tbody>
+</table>
+<h2 data-id="eks-redes">Redes y entrega de contenido</h2>
+<h3>API Gateway</h3>
+<p class="note" data-kwn>El nombre del API Gateway lo define el proyecto y cambia entre ambientes. El archivo OpenAPI vigente está en cpeeks-repository, en el tag de ese ambiente indicado en la sección 2.</p>
+<table data-w="16,36,17,22,32,27">
+ <thead><tr><th>Ambiente</th><th>Recurso</th><th>Tipo</th><th>Versión API</th><th>Archivo vigente</th><th>Último cambio</th></tr></thead>
+ <tbody>
+  <tr><td>DEV</td><td><code>nexhub-api-private-dev</code></td><td>Privada</td><td><code>1.2.0-rc.1</code></td><td><code>openapi_v14.yaml</code></td><td>20/11/2026<br><code>RITM0045120</code></td></tr>
+  <tr><td>PRE</td><td><code>apigw-nexhub-uat</code></td><td>Pública</td><td><code>1.1.0-rc.3</code></td><td><code>openapi_v9.yaml</code></td><td>18/11/2026<br><code>RITM0045002</code></td></tr>
+  <tr><td>PRO</td><td><code>apptarjetas-api</code></td><td>Pública</td><td><code>1.0.0</code></td><td><code>openapi_v3.yaml</code></td><td>02/11/2026<br><code>RITM0044210</code></td></tr>
+ </tbody>
+</table>
+<h3>VPC Link</h3>
+<table data-w="24,30,27,27,27,15">
+ <thead><tr><th>Recurso</th><th>Propósito</th><th>DEV</th><th>PRE</th><th>PRO</th><th>Nota</th></tr></thead>
+ <tbody>
+  <tr><td>VPC Link de la API</td><td>Conexión del API Gateway al NLB del clúster</td><td>En uso<br><code>vpclink-nexhub-dev</code></td><td>En uso<br><code>vpclink-nexhub-pre</code></td><td>En uso<br><code>vpclink-nexhub-pro</code></td><td class="n">Creado a mano</td></tr>
+ </tbody>
+</table>
+<h3>Dominio personalizado</h3>
+<table data-w="20,22,30,30,32,16">
+ <thead><tr><th>Dominio</th><th>Propósito</th><th>DEV</th><th>PRE</th><th>PRO</th><th>Nota</th></tr></thead>
+ <tbody>
+  <tr><td>Dominio de la API</td><td>Exposición de la API de nexhub</td><td>Interno<br><span class="fq">apis-nexhub.sva.cloud.scf.dev.corp</span></td><td>Público<br><span class="fq">api-uat.santanderconsumer.com.pe</span></td><td>Público<br><span class="fq">api-apptarjetas.santanderconsumer.com.pe</span></td><td class="n">Creado a mano</td></tr>
+ </tbody>
+</table>

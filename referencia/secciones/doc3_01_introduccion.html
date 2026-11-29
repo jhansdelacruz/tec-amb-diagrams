@@ -1,0 +1,34 @@
+<h1 data-id="introduccion">Introducción</h1>
+<p>Este documento registra lo que la aplicación nexhub tiene fuera de su propio repositorio: recursos creados en los repositorios compartidos de cada ambiente que usa (EKS, Flux y Workload; nexhub no usa la cuenta Data) y operaciones hechas a mano, como scripts, cargas de datos y usuarios de base de datos.</p>
+<p>Los repositorios compartidos son uno por ambiente y atienden a varios proyectos; sus tags no se comparan entre ambientes. Aquí solo se registra lo que corresponde a nexhub, en su estado vigente.</p>
+<p data-kwn>Cada tabla compara los tres ambientes en una misma fila. El estado de cada celda se lee por su color:</p>
+<table data-w="28,40,82">
+ <thead><tr><th>Color</th><th>Estado</th><th>Qué significa</th></tr></thead>
+ <tbody>
+  <tr><td>Sin color</td><td>En uso · Creado · Aplicada · Lectura · Solo observabilidad</td><td>Existe y está operativo en ese ambiente.</td></tr>
+  <tr><td class="na">Gris</td><td class="na">No existe · No aplica · No usa</td><td class="na">No está en ese ambiente y no se espera que esté.</td></tr>
+  <tr><td class="pend">Amarillo</td><td class="pend">Pendiente · Pendiente de confirmar · Sin uso · Sin acceso · (no estable) · reglas incompletas</td><td class="pend">Requiere una acción: crear u homologar, confirmar, eliminar o recibir un acceso. La nota de la fila dice cuál.</td></tr>
+ </tbody>
+</table>
+<p class="note">"Pendiente" indica que algo debería existir y falta; "No existe" indica que no existe y no se espera que exista. Una nota que empieza con "Por regularizar" señala algo que no pertenece a la aplicación o que habría que corregir.</p>
+<p>La versión de este documento (AAAAMMDD-vNN) solo cambia cuando cambia algo de lo que registra. La sección 2 indica en qué tag o commit estaba cada repositorio compartido en esta versión.</p>
+<p data-kwn>Todos los repositorios de este documento son compartidos con otros proyectos de Santander Consumer Perú (cpe). Se identifican con estos alias; el nombre completo de cada repositorio y su cuenta están al inicio de su sección.</p>
+<table data-w="45,105">
+ <thead><tr><th>Alias</th><th>Qué es</th></tr></thead>
+ <tbody>
+  <tr><td><code>cpeeks-repository</code></td><td>Repositorio Terraform de la cuenta EKS</td></tr>
+  <tr><td><code>cpeflux-repository</code></td><td>Repositorio Flux del clúster EKS</td></tr>
+  <tr><td><code>cpewkl-repository</code></td><td>Repositorio Terraform de la cuenta Workload</td></tr>
+  <tr><td><code>sysops-manuales</code></td><td>Operaciones hechas a mano, sin repositorio</td></tr>
+ </tbody>
+</table>
+<p class="lbl" data-kwn>Marcadores de ambiente en los nombres</p>
+<table data-w="24,18,18,18,72">
+ <thead><tr><th>Marcador</th><th>DEV</th><th>PRE</th><th>PRO</th><th>Se usa en</th></tr></thead>
+ <tbody>
+  <tr><td><code>{env}</code></td><td>d3</td><td>i3</td><td>p3</td><td>Recursos con convención V-003</td></tr>
+  <tr><td><code>{amb}</code></td><td>dev</td><td>pre</td><td>pro</td><td>Secretos, namespaces, service accounts, ingress, roles</td></tr>
+ </tbody>
+</table>
+<p class="note">Si un nombre cambia entre ambientes de otra forma, la fila usa un nombre lógico y cada celda lleva el nombre real.</p>
+<div class="callout"><p><b>Punto de partida: 20261122-v01.</b> En esta versión inicial se registran las versiones vigentes a esa fecha; desde entonces, cada celda indica el último tag o commit que modificó algo de nexhub.</p></div>

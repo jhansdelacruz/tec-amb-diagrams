@@ -1,0 +1,5 @@
+<h1 data-id="arquitectura">Arquitectura del repositorio</h1>
+<p data-kwn>Basada en la arquitectura del arquitecto <b>v1</b> (ver documento general).</p>
+<div class="diag" style="height:95mm"><p class="dt">[Diagrama propio del repositorio]</p><p class="ds" style="text-align:center">Fuente: <code>03_Diagramas/nexhub-wl.drawio</code></p></div>
+<p>Los microservicios de nexhub en el clúster EKS asumen los roles de esta cuenta para leer y escribir en las tablas DynamoDB y leer los reportes en S3. Los eventos se publican en la cola SQS. La base RDS y los datos sensibles se cifran con la llave KMS de la aplicación.</p>
+

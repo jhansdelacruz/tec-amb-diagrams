@@ -1,0 +1,11 @@
+<h1 data-id="diferencias">Diferencias por ambiente</h1>
+<p data-kwn>La configuración completa de cada ambiente está en el repositorio: <span class="lnk">dev.tfvars</span> · <span class="lnk">pre.tfvars</span> · <span class="lnk">pro.tfvars</span>. Esta sección resume solo el dimensionamiento que cambia entre ambientes.</p>
+<table data-w="48,34,34,34">
+ <thead><tr><th>Recurso</th><th>DEV</th><th>PRE</th><th>PRO</th></tr></thead>
+ <tbody>
+  <tr><td><code>cpe{env}ae1rdsnexhubgene001</code></td><td>db.t3.medium, 1 instancia</td><td>db.t3.medium, 1 instancia</td><td>db.r6g.large, Multi-AZ</td></tr>
+  <tr><td><code>cpe{env}ae1ddbnexhubgene001</code></td><td>Bajo demanda</td><td>Bajo demanda</td><td>Aprovisionada</td></tr>
+  <tr><td><code>cpe{env}ae1sqsnexhubgene001</code></td><td>Retención 1 día</td><td>Retención 4 días</td><td>Retención 4 días</td></tr>
+ </tbody>
+</table>
+

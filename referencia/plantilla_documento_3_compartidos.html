@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Folium · nexhub · Compartidos y manuales</title>
+<style>
+/* =====================================================================
+   Medidas reales del Word de referencia
+   Hoja A4 = 210 x 297 mm (11906 x 16838 twips)
+   Margenes: superior/inferior 25 mm (1417), izquierdo/derecho 30 mm (1701)
+   Ancho util = 150 mm. Alto util = 247 mm.
+   Encabezado/pie a 12,5 mm del borde (708).
+   ===================================================================== */
+:root{
+  --ink:#1A1A1A; --muted:#595959; --h1:#0070C0; --brand:#0F4761; --link:#0070C0; --esquina:#0F4761;
+  --line:#C9D3DD; --soft:#F3F7FB; --code:#EEF2F6;
+  --serif:Georgia,Gelasio,"Times New Roman",serif;
+  --century:"Century","Century Schoolbook","TeX Gyre Schola",Georgia,Gelasio,serif;
+  --mono:Consolas,"Liberation Mono","Courier New",monospace;
+}
+*{box-sizing:border-box}
+html{background:#8A949E}
+body{margin:0;font-family:var(--serif);font-size:12pt;color:var(--ink)}
+
+/* ---------- barra de vista previa (no es parte del documento) ---------- */
+.bar{position:sticky;top:0;z-index:50;background:#1F2A33;color:#DDE5EC;display:flex;gap:18px;align-items:center;
+  padding:8px 18px;font:12px/1.3 system-ui,"Segoe UI",sans-serif}
+.bar b{color:#fff;font-weight:600}
+.bar label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.bar select{font:inherit;background:#2E3B46;color:#fff;border:1px solid #4A5A68;border-radius:4px;padding:2px 4px}
+.bar .sp{flex:1}
+
+/* ---------- hojas ---------- */
+#pages{display:flex;flex-direction:column;align-items:center;gap:22px;padding:26px 0 60px}
+.page{position:relative;width:210mm;height:297mm;background:#fff;overflow:hidden;flex:none;
+  box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.page .content{position:absolute;left:30mm;top:25mm;width:150mm;height:247mm;display:flex;flex-direction:column;overflow:visible}
+.page .content>*{flex:none}
+body.guides .page::after{content:"";position:absolute;left:30mm;top:25mm;width:150mm;height:247mm;
+  border:1px dashed rgba(0,112,192,.55);pointer-events:none}
+.page .foot{position:absolute;left:30mm;right:30mm;bottom:12.5mm;display:flex;justify-content:space-between;
+  font-size:8pt;color:var(--muted);border-top:.5pt solid var(--line);padding-top:2mm;line-height:1.2}
+
+/* ---------- estilos de parrafo (equivalen a estilos de Word) ---------- */
+p{margin:0 0 8pt;line-height:1.7;text-align:justify}              /* Normal: Georgia 12, interlineado 1,5, justificado, 8 pt despues */
+p.note{font-size:10pt;color:var(--muted);line-height:1.6;margin-bottom:6pt}
+p.lbl{font-weight:bold;margin-bottom:4pt}
+p.center{text-align:center}
+a,.lnk{color:var(--link);text-decoration:underline}
+
+h1,h2,h3{margin:0;position:relative;line-height:1.7;text-align:left}
+h1{font-weight:normal;font-size:18pt;color:var(--h1);margin:18pt 0 4pt;padding-left:12.5mm}      /* Titulo 1: Georgia 18, 0070C0, 18 pt antes, 4 despues */
+h1 .num{position:absolute;left:-1.3mm}
+h2{font-family:var(--century);font-weight:bold;font-size:14pt;color:var(--ink);margin:8pt 0 4pt;padding-left:7.5mm} /* Titulo 2: Century 14 negrita */
+h2 .num{position:absolute;left:1.2mm}
+h3{font-weight:bold;font-size:12pt;color:var(--brand);margin:8pt 0 4pt}                              /* Titulo 3: Georgia 12 negrita 0F4761 (propuesta) */
+
+code,.mono{font-family:var(--mono);font-size:7.5pt;overflow-wrap:anywhere}
+p code,li code{font-size:10pt;background:var(--code);padding:0 2pt}
+
+/* ---------- nota destacada: parrafo con borde izquierdo y sombreado ---------- */
+.callout{border-left:3pt solid var(--h1);background:var(--soft);padding:4pt 8pt;margin:4pt 0 10pt}
+.callout p{margin:0;font-size:10pt;line-height:1.6;text-align:left}
+.callout p+p{margin-top:2pt}
+
+/* ---------- tablas ---------- */
+table{width:150mm;table-layout:fixed;border-collapse:collapse;margin:4pt 0 10pt;font-size:8pt;line-height:1.14}
+th{font-weight:bold;color:var(--brand);background:var(--soft);text-align:left;vertical-align:bottom;
+   padding:2.2mm 1.5mm 1.6mm;border-bottom:1.5pt solid var(--brand);border-top:.5pt solid var(--line)}
+td{padding:1.8mm 1.5mm;border-bottom:.5pt solid var(--line);vertical-align:top;text-align:left;overflow-wrap:anywhere}
+tbody tr:last-child td{border-bottom:1.5pt solid var(--brand)}
+/* Regla de tablas: texto y estados en Georgia 8 pt; todo identificador tecnico (nombres de recurso,
+   rutas, FQDN, tags, commits, tickets) en Consolas 7,5 pt. El color solo expresa el estado de la celda. */
+td code,td .fq{font-family:var(--mono);font-size:7.5pt;background:none;padding:0;color:inherit;overflow-wrap:anywhere}
+td .sub,td .inp,td .tkt,td .typ{display:block;font:inherit;color:inherit;letter-spacing:0;text-transform:none;margin:0}
+td.n{color:inherit;font-size:inherit}
+.uso,.sin,.noex,.pend,.acc,.na{color:inherit;font-weight:normal}
+td.sin,td.pend,td.acc{background:#FFF2CC}   /* amarillo: requiere atencion */
+td.noex,td.na{background:#EDEDED}           /* gris: no existe / no aplica en ese ambiente */
+.hl{background:#FFF2CC;padding:0 4pt}
+.hg{background:#EDEDED;padding:0 4pt}
+
+/* ---------- portada ---------- */
+.cover .banner{position:absolute;top:0;left:0;width:210mm;height:46mm;
+  background:linear-gradient(180deg,rgba(0,215,190,.20) 0%,rgba(0,190,235,.11) 38%,rgba(0,190,235,.04) 72%,rgba(255,255,255,0) 100%)}
+.cover .banner::before{content:"";position:absolute;left:0;top:0;width:100%;height:1.2mm;
+  background:linear-gradient(90deg,#5DBB63 0%,#2FD3A8 25%,#00C8D7 45%,#00A8E8 62%,#0070C0 80%,#0F4761 100%);font-size:25pt;line-height:1.8;text-align:center;margin:0 0 8pt}
+.cover .content{padding-top:15.9mm}
+.cover .c25{font-family:var(--century);font-size:25pt;line-height:1.8;text-align:center;margin:0 0 8pt}
+.cover .org{font-family:var(--century);font-size:16pt;line-height:1.8;text-align:center;color:var(--esquina);margin:0 0 8pt}
+.cover .t36{font-size:36pt;line-height:1.7;text-align:center;margin:0 0 8pt}
+.cover .fld{text-align:left;margin:0 0 8pt}
+.cover .fld b{font-weight:bold}
+.cover .sp12{height:20.4pt;margin-bottom:8pt}
+
+/* ---------- indice ---------- */
+.toc-t{font-size:18pt;line-height:1.7;color:var(--h1);margin:0 0 8pt}
+.te{display:flex;align-items:baseline;line-height:1.7;margin-bottom:5pt;font-size:12pt}
+.te .n{flex:none;width:8.5mm}
+.te .x{flex:none}
+.te .d{flex:1;border-bottom:1px dotted #666;margin:0 1mm;transform:translateY(-1.2mm)}
+.te .p{flex:none}
+.te.l2{padding-left:4.2mm}
+.te.l2 .n{width:7.5mm}
+.te a{color:inherit;text-decoration:none}
+/* indice: efecto al pasar el cursor (solo pantalla; el color sale del tema) */
+.te{transition:color .15s}
+.te .d{transition:border-color .15s}
+@media screen{
+  .te:hover{color:var(--h1);cursor:pointer}
+  .te:hover .d{border-bottom-color:var(--h1)}
+}
+
+a.int{color:var(--link);text-decoration:underline}
+
+#src,#measure{position:absolute;left:-10000px;top:0;width:150mm;visibility:hidden;display:flex;flex-direction:column}
+#src>*{flex:none}
+
+@page{size:A4;margin:0}
+@media print{
+  html,body{background:#fff}
+  .bar{display:none}
+  #pages{display:block;padding:0;zoom:1!important}
+  .page{box-shadow:none;margin:0;break-after:page}
+  body.guides .page::after{display:none}
+}
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <span><b>Folium · Documento 3</b> &nbsp;Repositorios compartidos y cambios manuales · Hojas A4</span>
+  <span class="sp"></span>
+  <label><input type="checkbox" id="g"> Ver márgenes (3 cm / 2,5 cm)</label>
+  <label>Zoom
+    <select id="z"><option value="0.75">75 %</option><option value="1" selected>100 %</option><option value="1.25">125 %</option></select>
+  </label>
+</div>
+
+<div id="pages"></div>
+<div id="measure"></div>
+
+<!-- ===================== CONTENIDO FUENTE ===================== -->
+<div id="src">
+
+<h1 data-id="introduccion">Introducción</h1>
+<p>Este documento registra lo que la aplicación nexhub tiene fuera de su propio repositorio: recursos creados en los repositorios compartidos de cada ambiente que usa (EKS, Flux y Workload; nexhub no usa la cuenta Data) y operaciones hechas a mano, como scripts, cargas de datos y usuarios de base de datos.</p>
+<p>Los repositorios compartidos son uno por ambiente y atienden a varios proyectos; sus tags no se comparan entre ambientes. Aquí solo se registra lo que corresponde a nexhub, en su estado vigente.</p>
+<p data-kwn>Cada tabla compara los tres ambientes en una misma fila. El estado de cada celda se lee por su color:</p>
+<table data-w="28,40,82">
+ <thead><tr><th>Color</th><th>Estado</th><th>Qué significa</th></tr></thead>
+ <tbody>
+  <tr><td>Sin color</td><td>En uso · Creado · Aplicada · Lectura · Solo observabilidad</td><td>Existe y está operativo en ese ambiente.</td></tr>
+  <tr><td class="na">Gris</td><td class="na">No existe · No aplica · No usa</td><td class="na">No está en ese ambiente y no se espera que esté.</td></tr>
+  <tr><td class="pend">Amarillo</td><td class="pend">Pendiente · Pendiente de confirmar · Sin uso · Sin acceso · (no estable) · reglas incompletas</td><td class="pend">Requiere una acción: crear u homologar, confirmar, eliminar o recibir un acceso. La nota de la fila dice cuál.</td></tr>
+ </tbody>
+</table>
+<p class="note">"Pendiente" indica que algo debería existir y falta; "No existe" indica que no existe y no se espera que exista. Una nota que empieza con "Por regularizar" señala algo que no pertenece a la aplicación o que habría que corregir.</p>
+<p>La versión de este documento (AAAAMMDD-vNN) solo cambia cuando cambia algo de lo que registra. La sección 2 indica en qué tag o commit estaba cada repositorio compartido en esta versión.</p>
+<p data-kwn>Todos los repositorios de este documento son compartidos con otros proyectos de Santander Consumer Perú (cpe). Se identifican con estos alias; el nombre completo de cada repositorio y su cuenta están al inicio de su sección.</p>
+<table data-w="45,105">
+ <thead><tr><th>Alias</th><th>Qué es</th></tr></thead>
+ <tbody>
+  <tr><td><code>cpeeks-repository</code></td><td>Repositorio Terraform de la cuenta EKS</td></tr>
+  <tr><td><code>cpeflux-repository</code></td><td>Repositorio Flux del clúster EKS</td></tr>
+  <tr><td><code>cpewkl-repository</code></td><td>Repositorio Terraform de la cuenta Workload</td></tr>
+  <tr><td><code>sysops-manuales</code></td><td>Operaciones hechas a mano, sin repositorio</td></tr>
+ </tbody>
+</table>
+<p class="lbl" data-kwn>Marcadores de ambiente en los nombres</p>
+<table data-w="24,18,18,18,72">
+ <thead><tr><th>Marcador</th><th>DEV</th><th>PRE</th><th>PRO</th><th>Se usa en</th></tr></thead>
+ <tbody>
+  <tr><td><code>{env}</code></td><td>d3</td><td>i3</td><td>p3</td><td>Recursos con convención V-003</td></tr>
+  <tr><td><code>{amb}</code></td><td>dev</td><td>pre</td><td>pro</td><td>Secretos, namespaces, service accounts, ingress, roles</td></tr>
+ </tbody>
+</table>
+<p class="note">Si un nombre cambia entre ambientes de otra forma, la fila usa un nombre lógico y cada celda lleva el nombre real.</p>
+<div class="callout"><p><b>Punto de partida: 20261122-v01.</b> En esta versión inicial se registran las versiones vigentes a esa fecha; desde entonces, cada celda indica el último tag o commit que modificó algo de nexhub.</p></div>
+<h1 data-id="versiones">Versiones de los repositorios compartidos</h1>
+<p data-kwn>Cada alias enlaza a su sección en este documento y cada versión a su tag o commit.</p>
+<table data-w="36,38,38,38">
+ <thead><tr><th>Repositorio</th><th>DEV</th><th>PRE</th><th>PRO</th></tr></thead>
+ <tbody>
+  <tr><td><a class="int" href="#cuenta-eks"><code>cpeeks-repository</code></a></td><td><span class="lnk"><code>0.33.0</code></span><span class="sub">22/11/2026</span></td><td><span class="lnk"><code>0.30.0</code></span><span class="sub">22/11/2026</span><span class="inp">en proceso <code>0.31.0-rc.5</code></span></td><td class="pend"><span class="lnk"><code>0.18.2</code></span> (no estable)<span class="sub">22/11/2026</span><span class="inp">en proceso <code>0.18.3-rc.16</code></span></td></tr>
+  <tr><td><a class="int" href="#cluster-eks"><code>cpeflux-repository</code></a></td><td><span class="lnk"><code>f0e1d2c</code></span><span class="sub">15/11/2026</span></td><td><span class="lnk"><code>b3a4c5d</code></span><span class="sub">18/11/2026</span></td><td><span class="lnk"><code>c7d8e9f</code></span><span class="sub">01/10/2026</span></td></tr>
+  <tr><td><a class="int" href="#cuenta-workload"><code>cpewkl-repository</code></a></td><td class="acc">Sin acceso</td><td class="acc">Sin acceso</td><td class="acc">Sin acceso</td></tr>
+  <tr><td><a class="int" href="#operaciones-manuales"><code>sysops-manuales</code></a></td><td>19/11/2026</td><td>16/09/2026</td><td>02/10/2026</td></tr>
+ </tbody>
+</table>
+<h1 data-id="cuenta-eks">Cuenta EKS · cpeeks-repository</h1>
+<table data-w="20,90,40">
+ <thead><tr><th>Ambiente</th><th>Repositorio</th><th>Cuenta</th></tr></thead>
+ <tbody>
+  <tr><td>DEV</td><td><span class="lnk">cgs-infrapl-cpe-cpeeks-dev-resources-th</span></td><td>885268411452</td></tr>
+  <tr><td>PRE</td><td><span class="lnk">cgs-infrapl-cpe-cpeeks-pre-resources-th</span></td><td>458284369113</td></tr>
+  <tr><td>PRO</td><td><span class="lnk">cgs-infrapl-cpe-cpeeks-pro-resources-th</span></td><td>203171087866</td></tr>
+ </tbody>
+</table>
+<p class="note">Recursos creados en cpeeks-repository, más los creados a mano en esta cuenta (indicados en la nota). La versión vigente está en la sección 2.</p>
+<h2 data-id="eks-seguridad">Seguridad, identidad y conformidad</h2>
+<h3>Rol IAM (IRSA)</h3>
+<table data-w="42,28,18,18,18,26">
+ <thead><tr><th>Recurso</th><th>Propósito</th><th>DEV</th><th>PRE</th><th>PRO</th><th>Nota</th></tr></thead>
+ <tbody>
+  <tr><td><code>nexhub-neg-dynamodb-{amb}-role</code></td><td>Microservicios de negocio hacia DynamoDB en Workload</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td></td></tr>
+  <tr><td><code>nexhub-tec-services-{amb}-role</code></td><td>Microservicios técnicos hacia S3 y otros servicios</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td></td></tr>
+  <tr><td><code>external-secrets-nexhub</code></td><td>External Secrets de nexhub hacia Secrets Manager</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="n">Mismo nombre en los tres ambientes</td></tr>
+  <tr><td><code>nexhub-tec-batch-{amb}-role</code></td><td>Proceso batch</td><td class="pend">Pendiente</td><td class="uso">En uso</td><td class="noex">No existe</td><td class="n">Homologar en DEV; en PRO no se requiere</td></tr>
+  <tr><td><code>nexhub-neg-legacy-{amb}-role</code></td><td>Versión anterior de los microservicios</td><td class="sin">Sin uso</td><td class="sin">Sin uso</td><td class="noex">No existe</td><td class="n">Candidato a eliminar</td></tr>
+ </tbody>
+</table>
+<h3>Rol IAM de servicio</h3>
+<table data-w="20,26,26,26,26,26">
+ <thead><tr><th>Recurso</th><th>Usado por</th><th>DEV</th><th>PRE</th><th>PRO</th><th>Nota</th></tr></thead>
+ <tbody>
+  <tr><td>Rol de la Lambda authorizer</td><td><code>cpe{env}ae1lamnexhubgene002</code></td><td>En uso<br><code>nexhub-authorizer-dev-role</code></td><td>En uso<br><code>nexhub_authorizer_pre</code></td><td>En uso<br><code>lambda-authorizer-nexhub-pro</code></td><td class="n">Nombres no homologados</td></tr>
+ </tbody>
+</table>
+<h3>Secrets Manager</h3>
+<table data-w="42,28,18,18,18,26">
+ <thead><tr><th>Recurso</th><th>Propósito</th><th>DEV</th><th>PRE</th><th>PRO</th><th>Nota</th></tr></thead>
+ <tbody>
+  <tr><td><code>/{amb}/nexhub/postgresql</code></td><td>Credenciales del usuario de aplicación del RDS</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="n">Creado a mano</td></tr>
+  <tr><td><code>/{amb}/nexhub/gesintel</code></td><td>Credenciales del proveedor Gesintel</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="n">Creado a mano; valor enviado por el equipo</td></tr>
+  <tr><td><code>/{amb}/nexhub/celmedia</code></td><td>Credenciales del proveedor Celmedia (OTP y correo)</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="pend">Pendiente</td><td class="n">Creado a mano; valor enviado por el equipo; falta en PRO</td></tr>
+  <tr><td><code>/{amb}/nexhub/sky</code></td><td>Credenciales del proveedor Sky</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="n">Creado a mano; valor enviado por el equipo</td></tr>
+  <tr><td><code>/{amb}/nexhub/facephi</code></td><td>Credenciales del proveedor Facephi</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="n">Creado a mano; valor enviado por el equipo</td></tr>
+  <tr><td><code>/{amb}/nexhub/contactanos</code></td><td>Credenciales del servidor Contáctanos</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="n">Creado a mano; valor enviado por el equipo</td></tr>
+  <tr><td><code>/{amb}/nexhub/modelica</code></td><td>Credenciales del proveedor Modélica</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="n">Creado a mano; valor enviado por el equipo</td></tr>
+  <tr><td><code>/{amb}/nexhub/qurable</code></td><td>Token del proveedor Qurable</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="n">Creado a mano; valor enviado por el equipo</td></tr>
+  <tr><td><code>/{amb}/nexhub/lambda</code></td><td>Secreto JWT de la Lambda authorizer</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="n">Creado a mano</td></tr>
+ </tbody>
+</table>
+<h3>Cognito</h3>
+<table data-w="42,28,18,18,18,26">
+ <thead><tr><th>Recurso</th><th>Propósito</th><th>DEV</th><th>PRE</th><th>PRO</th><th>Nota</th></tr></thead>
+ <tbody>
+  <tr><td><code>cpe{env}ae1cognexhubgene001</code></td><td>User pool y app client de la API</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td></td></tr>
+ </tbody>
+</table>
+<h3>Certificado ACM</h3>
+<p class="note" data-kwn>Dominios base por ambiente:</p>
+<table data-w="24,42,42,42">
+ <thead><tr><th>Tipo</th><th>DEV</th><th>PRE</th><th>PRO</th></tr></thead>
+ <tbody>
+  <tr><td>Interno</td><td><code>*.sva.cloud.scf.dev.corp</code></td><td><code>*.sva.cloud.scf.pre.corp</code></td><td><code>*.sva.cloud.scf.corp</code></td></tr>
+  <tr><td>Público</td><td class="na">No aplica</td><td><code>*.santanderconsumer.com.pe</code></td><td><code>*.santanderconsumer.com.pe</code></td></tr>
+ </tbody>
+</table>
+<table data-w="20,22,32,32,34,10">
+ <thead><tr><th>Certificado</th><th>Propósito</th><th>DEV</th><th>PRE</th><th>PRO</th><th>Nota</th></tr></thead>
+ <tbody>
+  <tr><td>Certificado de la API</td><td>Exposición de la API de nexhub</td><td>Interno<br><span class="fq">apis-nexhub.sva.cloud.scf.dev.corp</span></td><td>Público<br><span class="fq">api-uat.santanderconsumer.com.pe</span></td><td>Público<br><span class="fq">api-apptarjetas.santanderconsumer.com.pe</span></td><td></td></tr>
+ </tbody>
+</table>
+<h2 data-id="eks-computo">Cómputo</h2>
+<h3>Lambda</h3>
+<table data-w="42,28,18,18,18,26">
+ <thead><tr><th>Recurso</th><th>Propósito</th><th>DEV</th><th>PRE</th><th>PRO</th><th>Nota</th></tr></thead>
+ <tbody>
+  <tr><td><code>cpe{env}ae1lamnexhubgene002</code></td><td>Authorizer de la API (el módulo crea su grupo de logs)</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td></td></tr>
+ </tbody>
+</table>
+<h2 data-id="eks-redes">Redes y entrega de contenido</h2>
+<h3>API Gateway</h3>
+<p class="note" data-kwn>El nombre del API Gateway lo define el proyecto y cambia entre ambientes. El archivo OpenAPI vigente está en cpeeks-repository, en el tag de ese ambiente indicado en la sección 2.</p>
+<table data-w="16,36,17,22,32,27">
+ <thead><tr><th>Ambiente</th><th>Recurso</th><th>Tipo</th><th>Versión API</th><th>Archivo vigente</th><th>Último cambio</th></tr></thead>
+ <tbody>
+  <tr><td>DEV</td><td><code>nexhub-api-private-dev</code></td><td>Privada</td><td><code>1.2.0-rc.1</code></td><td><code>openapi_v14.yaml</code></td><td>20/11/2026<br><code>RITM0045120</code></td></tr>
+  <tr><td>PRE</td><td><code>apigw-nexhub-uat</code></td><td>Pública</td><td><code>1.1.0-rc.3</code></td><td><code>openapi_v9.yaml</code></td><td>18/11/2026<br><code>RITM0045002</code></td></tr>
+  <tr><td>PRO</td><td><code>apptarjetas-api</code></td><td>Pública</td><td><code>1.0.0</code></td><td><code>openapi_v3.yaml</code></td><td>02/11/2026<br><code>RITM0044210</code></td></tr>
+ </tbody>
+</table>
+<h3>VPC Link</h3>
+<table data-w="24,30,27,27,27,15">
+ <thead><tr><th>Recurso</th><th>Propósito</th><th>DEV</th><th>PRE</th><th>PRO</th><th>Nota</th></tr></thead>
+ <tbody>
+  <tr><td>VPC Link de la API</td><td>Conexión del API Gateway al NLB del clúster</td><td>En uso<br><code>vpclink-nexhub-dev</code></td><td>En uso<br><code>vpclink-nexhub-pre</code></td><td>En uso<br><code>vpclink-nexhub-pro</code></td><td class="n">Creado a mano</td></tr>
+ </tbody>
+</table>
+<h3>Dominio personalizado</h3>
+<table data-w="20,22,30,30,32,16">
+ <thead><tr><th>Dominio</th><th>Propósito</th><th>DEV</th><th>PRE</th><th>PRO</th><th>Nota</th></tr></thead>
+ <tbody>
+  <tr><td>Dominio de la API</td><td>Exposición de la API de nexhub</td><td>Interno<br><span class="fq">apis-nexhub.sva.cloud.scf.dev.corp</span></td><td>Público<br><span class="fq">api-uat.santanderconsumer.com.pe</span></td><td>Público<br><span class="fq">api-apptarjetas.santanderconsumer.com.pe</span></td><td class="n">Creado a mano</td></tr>
+ </tbody>
+</table>
+<h1 data-id="cluster-eks">Clúster EKS · cpeflux-repository</h1>
+<table data-w="20,90,40">
+ <thead><tr><th>Ambiente</th><th>Repositorio</th><th>Cuenta</th></tr></thead>
+ <tbody>
+  <tr><td>DEV</td><td><span class="lnk">cgs-infrapl-ekscpedevconfig</span></td><td>885268411452</td></tr>
+  <tr><td>PRE</td><td><span class="lnk">cgs-infrapl-ekscpepreconfig</span></td><td>458284369113</td></tr>
+  <tr><td>PRO</td><td><span class="lnk">cgs-infrapl-ekscpeproconfig</span></td><td>203171087866</td></tr>
+ </tbody>
+</table>
+<p>Recursos dentro del clúster, en cpeflux-repository, agrupados por space y dentro de cada space por tipo de recurso. Flux no tiene tags; la versión vigente (commit y fecha) está en la sección 2.</p>
+<p class="note">Solo se registra lo que gestiona infraestructura: service accounts, External Secrets, ingress, network policies, el controlador NGINX y el acceso al dashboard. Los ConfigMaps y despliegues de la aplicación los gestiona el equipo de desarrollo y no se documentan aquí.</p>
+<h2 data-id="flux-archivos">Archivos de nexhub en el repositorio</h2>
+<p class="note" data-kwn>Ruta base en cada ambiente: <code>infrastructure/{amb}/us-east-1/cgs-infrapl-ekscpe{amb}config/</code>. Para ver un archivo tal como estaba en esta versión del documento, abre el commit de ese ambiente en la sección 2 y navega a la ruta.</p>
+<table data-w="56,94">
+ <thead><tr><th>Contenido</th><th>Archivo</th></tr></thead>
+ <tbody>
+  <tr><td>Spaces</td><td><code>namespaces/cpe-nexhub.yaml</code></td></tr>
+  <tr><td>Service accounts de aplicación</td><td><code>service-accounts/sa-cpe-nexhub-{amb}.yaml</code></td></tr>
+  <tr><td>External Secrets (con su service account y SecretStore)</td><td><code>secrets/externalsecrets-nexhub.yaml</code></td></tr>
+  <tr><td>Controlador NGINX</td><td><code>nginx/nginx-nexhub.yaml</code></td></tr>
+  <tr><td>Ingress de todos los spaces</td><td><code>nginx/ingress-nexhub.yaml</code></td></tr>
+  <tr><td>Network policies (uno por space)</td><td><code>network-policy/cpe-nexhub-{space}-{amb}.yaml</code></td></tr>
+  <tr><td>Acceso al dashboard</td><td><code>kubedb/kubedb-nexhub.yaml</code></td></tr>
+ </tbody>
+</table>
+<h2 data-id="flux-spaces">Spaces de la aplicación</h2>
+<p class="note" data-kwn>Archivo: <code>namespaces/cpe-nexhub.yaml</code></p>
+<table data-w="44,40,18,18,18,12">
+ <thead><tr><th>Recurso</th><th>Propósito</th><th>DEV</th><th>PRE</th><th>PRO</th><th>Nota</th></tr></thead>
+ <tbody>
+  <tr><td><code>cpe-nexhub-ingres-{amb}</code></td><td>Controlador de ingress (NGINX) de la aplicación</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td></td></tr>
+  <tr><td><code>cpe-nexhub-neg-{amb}</code></td><td>Microservicios de negocio</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td></td></tr>
+  <tr><td><code>cpe-nexhub-tec-{amb}</code></td><td>Microservicios técnicos</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td></td></tr>
+ </tbody>
+</table>
+<h2 data-id="flux-dashboard">Acceso al dashboard de Kubernetes</h2>
+<p class="note" data-kwn>Archivo: <code>kubedb/kubedb-nexhub.yaml</code></p>
+<table data-w="26,34,18,18,20,34">
+ <thead><tr><th>Recurso</th><th>Propósito</th><th>DEV</th><th>PRE</th><th>PRO</th><th>Nota</th></tr></thead>
+ <tbody>
+  <tr><td><code>nexhub-kubedb-sa</code></td><td>Acceso al dashboard en los tres spaces de nexhub. Sus permisos cambian por ambiente</td><td>Lectura</td><td>Lectura</td><td>Solo observabilidad</td><td class="n">Por regularizar: en DEV y PRE el permiso incluye leer secrets. El token se entrega a personas: ver Operaciones manuales</td></tr>
+ </tbody>
+</table>
+<h2 data-id="flux-ingress">Ingress</h2>
+<p class="note" data-kwn>Archivo: <code>nginx/ingress-nexhub.yaml</code>. Un mismo archivo define los ingress de los spaces neg y tec. Para verlo tal como está en esta versión, abre el commit de cpeflux-repository de ese ambiente en la sección 2.</p>
+<table data-w="16,100,34">
+ <thead><tr><th>Ambiente</th><th>Ingress</th><th>Último cambio</th></tr></thead>
+ <tbody>
+  <tr><td>DEV</td><td><code>cpe-nexhub-neg-dev-ingress</code><br><code>cpe-nexhub-tec-dev-ingress</code></td><td>17/11/2026<br><code>RITM0044987</code></td></tr>
+  <tr><td>PRE</td><td><code>cpe-nexhub-neg-pre-ingress</code><br><code>cpe-nexhub-tec-pre-ingress</code></td><td>18/11/2026<br><code>RITM0045002</code></td></tr>
+  <tr><td>PRO</td><td><code>cpe-nexhub-neg-pro-ingress</code><br><code>cpe-nexhub-tec-pro-ingress</code></td><td>01/10/2026<br><code>RITM0043500</code></td></tr>
+ </tbody>
+</table>
+<h2 data-id="flux-ingres">Space: cpe-nexhub-ingres-{amb}</h2>
+<h3>Controlador NGINX</h3>
+<p class="note" data-kwn>Archivo: <code>nginx/nginx-nexhub.yaml</code></p>
+<table data-w="32,46,15,15,15,27">
+ <thead><tr><th>Recurso</th><th>Propósito</th><th>DEV</th><th>PRE</th><th>PRO</th><th>Nota</th></tr></thead>
+ <tbody>
+  <tr><td><code>nginx-ingress-nginx-controller-&lt;tracking code&gt;</code></td><td>Controlador de ingress de nexhub. Crea el NLB interno al que llega el VPC Link (puertos 80 y 443) y la IngressClass que usan los ingress de neg y tec</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="n">Por regularizar: también expone el puerto 7206 hacia Control-M de otro proyecto</td></tr>
+ </tbody>
+</table>
+<h3>Network policies</h3>
+<p class="note" data-kwn>Archivo: <code>network-policy/cpe-nexhub-ingres-{amb}.yaml</code> · Detalle de reglas en el <a class="int" href="#anexo-ingres">anexo A</a>.</p>
+<table data-w="40,24,24,24,38">
+ <thead><tr><th>Space</th><th>DEV</th><th>PRE</th><th>PRO</th><th>Nota</th></tr></thead>
+ <tbody>
+  <tr><td><code>cpe-nexhub-ingres-{amb}</code></td><td>2 de 2 aplicadas</td><td>2 de 2 aplicadas</td><td>2 de 2 aplicadas</td><td></td></tr>
+ </tbody>
+</table>
+<h2 data-id="flux-neg">Space: cpe-nexhub-neg-{amb}</h2>
+<h3>Service accounts</h3>
+<p class="note" data-kwn>Archivo: <code>service-accounts/sa-cpe-nexhub-{amb}.yaml</code> (la service account de External Secrets sale de <code>secrets/externalsecrets-nexhub.yaml</code>)</p>
+<table data-w="36,34,18,18,18,26">
+ <thead><tr><th>Recurso</th><th>Rol IRSA</th><th>DEV</th><th>PRE</th><th>PRO</th><th>Nota</th></tr></thead>
+ <tbody>
+  <tr><td><code>nexhub-neg-dynamodb-{amb}-sa</code></td><td><code>nexhub-neg-dynamodb-{amb}-role</code></td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td></td></tr>
+  <tr><td><code>{amb}-cpe-cpe-nexhub-neg-{amb}</code></td><td><code>external-secrets-nexhub</code></td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="n">Nombre heredado; usado por External Secrets</td></tr>
+  <tr><td><code>nexhub-neg-legacy-{amb}-sa</code></td><td><code>nexhub-neg-legacy-{amb}-role</code></td><td class="sin">Sin uso</td><td class="sin">Sin uso</td><td class="noex">No existe</td><td class="n">Candidato a eliminar</td></tr>
+ </tbody>
+</table>
+<h3>External Secrets</h3>
+<p class="note" data-kwn>Archivo: <code>secrets/externalsecrets-nexhub.yaml</code>. Un solo ExternalSecret por space, que junta los secretos de Secrets Manager en un único Secret de Kubernetes. Lo lee el SecretStore <code>external-secrets-store</code> del space, con la service account de External Secrets.</p>
+<table data-w="36,34,18,18,18,26">
+ <thead><tr><th>Recurso</th><th>Secretos que lee</th><th>DEV</th><th>PRE</th><th>PRO</th><th>Nota</th></tr></thead>
+ <tbody>
+  <tr><td><code>{amb}-publickey-nexhub</code></td><td><code>/{amb}/nexhub/gesintel</code><br><code>/{amb}/nexhub/postgresql</code></td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="n">Nombre heredado y ambiguo: agrupa todos los secretos del space. Sugerido al renombrar: <code>{amb}-secrets-nexhub</code></td></tr>
+ </tbody>
+</table>
+<h3>Network policies</h3>
+<p class="note" data-kwn>Archivo: <code>network-policy/cpe-nexhub-neg-{amb}.yaml</code> · Detalle de reglas en el <a class="int" href="#anexo-neg">anexo A</a>.</p>
+<table data-w="40,24,24,24,38">
+ <thead><tr><th>Space</th><th>DEV</th><th>PRE</th><th>PRO</th><th>Nota</th></tr></thead>
+ <tbody>
+  <tr><td><code>cpe-nexhub-neg-{amb}</code></td><td class="pend">6 de 7 aplicadas</td><td>7 de 7 aplicadas</td><td>7 de 7 aplicadas</td><td class="n">Falta <code>allow-egress-to-project-resources</code> en DEV</td></tr>
+ </tbody>
+</table>
+<h2 data-id="flux-tec">Space: cpe-nexhub-tec-{amb}</h2>
+<h3>Service accounts</h3>
+<p class="note" data-kwn>Archivo: <code>service-accounts/sa-cpe-nexhub-{amb}.yaml</code> (la service account de External Secrets sale de <code>secrets/externalsecrets-nexhub.yaml</code>)</p>
+<table data-w="36,34,18,18,18,26">
+ <thead><tr><th>Recurso</th><th>Rol IRSA</th><th>DEV</th><th>PRE</th><th>PRO</th><th>Nota</th></tr></thead>
+ <tbody>
+  <tr><td><code>nexhub-tec-s3-{amb}-sa</code></td><td><code>nexhub-tec-services-{amb}-role</code></td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="n">Nombre de la SA no homologado con su rol</td></tr>
+  <tr><td><code>{amb}-cpe-cpe-nexhub-tec-{amb}</code></td><td><code>external-secrets-nexhub</code></td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="n">Nombre heredado; usado por External Secrets</td></tr>
+  <tr><td><code>nexhub-tec-batch-{amb}-sa</code></td><td><code>nexhub-tec-batch-{amb}-role</code></td><td class="pend">Pendiente</td><td class="uso">En uso</td><td class="noex">No existe</td><td class="n">Homologar en DEV junto con su rol; en PRO no se requiere</td></tr>
+ </tbody>
+</table>
+<h3>External Secrets</h3>
+<p class="note" data-kwn>Archivo: <code>secrets/externalsecrets-nexhub.yaml</code></p>
+<table data-w="36,34,18,18,18,26">
+ <thead><tr><th>Recurso</th><th>Secretos que lee</th><th>DEV</th><th>PRE</th><th>PRO</th><th>Nota</th></tr></thead>
+ <tbody>
+  <tr><td><code>{amb}-publickey-nexhub</code></td><td><code>/{amb}/nexhub/</code> postgresql, celmedia, sky, facephi, contactanos, modelica, qurable, lambda</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="pend">Pendiente</td><td class="n">Nombre heredado y ambiguo (ver space neg). En PRO falta <code>/pro/nexhub/celmedia</code></td></tr>
+ </tbody>
+</table>
+<h3>Network policies</h3>
+<p class="note" data-kwn>Archivo: <code>network-policy/cpe-nexhub-tec-{amb}.yaml</code> · Detalle de reglas en el <a class="int" href="#anexo-tec">anexo A</a>.</p>
+<table data-w="40,24,24,24,38">
+ <thead><tr><th>Space</th><th>DEV</th><th>PRE</th><th>PRO</th><th>Nota</th></tr></thead>
+ <tbody>
+  <tr><td><code>cpe-nexhub-tec-{amb}</code></td><td>8 de 8 aplicadas</td><td>8 de 8 aplicadas</td><td>8 de 8 aplicadas</td><td></td></tr>
+ </tbody>
+</table>
+<h1 data-id="cuenta-workload">Cuenta Workload · cpewkl-repository</h1>
+<table data-w="20,90,40">
+ <thead><tr><th>Ambiente</th><th>Repositorio</th><th>Cuenta</th></tr></thead>
+ <tbody>
+  <tr><td>DEV</td><td><span class="lnk">cgs-infrapl-cpe-cpedev-resources-th</span></td><td>511194960745</td></tr>
+  <tr><td>PRE</td><td><span class="lnk">cgs-infrapl-cpe-cpepre-resources-th</span></td><td>266676570863</td></tr>
+  <tr><td>PRO</td><td><span class="lnk">cgs-infrapl-cpe-cpepro-resources-th</span></td><td>348281600354</td></tr>
+ </tbody>
+</table>
+<div class="callout"><p><b>Sin acceso</b> al repositorio en los tres ambientes; solicitado. Se completará cuando se otorgue.</p></div>
+<p class="note">Misma estructura que la sección 3: grupos de AWS como título, tipo de recurso como subtítulo y una columna por ambiente.</p>
+<h1 data-id="operaciones-manuales">Operaciones manuales · sysops-manuales</h1>
+<p>Operaciones hechas a mano que no son recursos de un repositorio: scripts y cargas, usuarios de base de datos y credenciales. Las tablas de estado (usuarios y credenciales) muestran lo vigente; las de registro (scripts y cargas, entregas y secretos recibidos) acumulan filas. Nunca se registran contraseñas ni valores de secretos; solo dónde están y quién los pidió.</p>
+<h2 data-id="om-scripts">Scripts y cargas manuales</h2>
+<p class="note" data-kwn>Registro de lo que se ejecutó a mano: una fila por ticket aplicado, de la más reciente a la más antigua. El detalle está en <span class="lnk">04_OperacionesManuales</span>, en la carpeta de cada ticket, con los archivos numerados en el orden de ejecución (incluidos los comandos previos propios). Las operaciones sin ticket usan el identificador <code>JNTK</code> + fecha + correlativo del día.</p>
+<table data-w="20,17,30,57,26">
+ <thead><tr><th>Fecha</th><th>Ambiente</th><th>Ticket</th><th>Qué se hizo</th><th>Destino</th></tr></thead>
+ <tbody>
+  <tr><td>20/11/2026</td><td>DEV</td><td><code>JNTK20261120-01</code></td><td>Ajuste de registros del catálogo</td><td>DynamoDB<br><code>cpe{env}ae1ddbnexhubgene001</code></td></tr>
+  <tr><td>19/11/2026</td><td>PRE</td><td><code>RITM0045077</code></td><td>Elimina la tabla de reportes y crea los esquemas de reportes y auditoría</td><td>RDS<br><code>cpe{env}ae1rdsnexhubgene001</code></td></tr>
+  <tr><td>18/11/2026</td><td>DEV</td><td><code>RITM0045060</code></td><td>Carga de parametría y usuarios de prueba</td><td>RDS<br><code>cpe{env}ae1rdsnexhubgene001</code></td></tr>
+  <tr><td>14/11/2026</td><td>DEV</td><td><code>RITM0044750</code></td><td>Carga de plantillas de correo</td><td>S3<br><code>cpe{env}ae1as3nexhubgene001</code></td></tr>
+  <tr><td>12/11/2026</td><td>DEV</td><td><code>RITM0044700</code></td><td>Carga inicial del catálogo. Reemplaza lo cargado en <code>RITM0044650</code></td><td>DynamoDB<br><code>cpe{env}ae1ddbnexhubgene001</code></td></tr>
+  <tr><td>10/11/2026</td><td>DEV</td><td><code>RITM0044600</code></td><td>Crea los esquemas de reportes y auditoría</td><td>RDS<br><code>cpe{env}ae1rdsnexhubgene001</code></td></tr>
+ </tbody>
+</table>
+<h2 data-id="om-usuarios">Usuarios de base de datos</h2>
+<p class="note" data-kwn>Usuarios creados dentro de <code>cpe{env}ae1rdsnexhubgene001</code> (cuenta Workload, creado por el repositorio de la aplicación). Cada fila es un usuario lógico; cada celda indica su estado y su nombre real en ese ambiente.</p>
+<table data-w="17,19,15,20,26,26,27">
+ <thead><tr><th>Usuario lógico</th><th>Uso</th><th>Permisos</th><th>Credencial</th><th>DEV</th><th>PRE</th><th>PRO</th></tr></thead>
+ <tbody>
+  <tr><td>Equipo de desarrollo</td><td>Conexión desde máquinas del equipo</td><td>Lectura y escritura</td><td>KeePass<span class="sub"><code>Nube/nexhub/{amb}/equipo</code></span></td><td>Creado<br><code>usr_nexhub_dev</code></td><td>Creado<br><code>usr_nxh_qa</code></td><td class="na">No aplica</td></tr>
+  <tr><td>Aplicación</td><td>Microservicios de negocio (EKS)</td><td>Lectura y escritura</td><td>EKS<span class="sub"><code>/{amb}/nexhub/postgresql</code></span></td><td>Creado<br><code>usr_nexhub_app</code></td><td>Creado<br><code>usr_nexhub_app</code></td><td>Creado<br><code>app_nexhub_prd</code></td></tr>
+ </tbody>
+</table>
+<h2 data-id="om-credenciales">Otras credenciales que administro</h2>
+<p class="note" data-kwn>Credenciales que no son usuarios de base de datos y que entrego a personas. Nunca se registra su valor; solo dónde está.</p>
+<table data-w="26,26,34,20,20,24">
+ <thead><tr><th>Credencial</th><th>Uso</th><th>Credencial en</th><th>DEV</th><th>PRE</th><th>PRO</th></tr></thead>
+ <tbody>
+  <tr><td>Token de <code>nexhub-kubedb-sa</code></td><td>Acceso al dashboard de Kubernetes</td><td>KeePass<span class="sub"><code>Nube/nexhub/{amb}/dashboard</code></span></td><td>Creado</td><td>Creado</td><td class="pend">Pendiente de confirmar</td></tr>
+ </tbody>
+</table>
+<h2 data-id="om-entregas">Entregas de credenciales</h2>
+<p class="note" data-kwn>Una fila por entrega, de cualquier credencial. Esta tabla acumula filas.</p>
+<table data-w="40,16,44,22,28">
+ <thead><tr><th>Credencial</th><th>Ambiente</th><th>Entregado a</th><th>Fecha</th><th>Ticket</th></tr></thead>
+ <tbody>
+  <tr><td><code>usr_nexhub_dev</code> (RDS)</td><td>DEV</td><td>Equipo nexhub (Juan Pérez)</td><td>10/09/2026</td><td><code>RITM0043120</code></td></tr>
+  <tr><td><code>usr_nxh_qa</code> (RDS)</td><td>PRE</td><td>Equipo nexhub (Juan Pérez)</td><td>16/09/2026</td><td><code>RITM0043121</code></td></tr>
+  <tr><td><code>usr_nexhub_dev</code> (RDS)</td><td>DEV</td><td>Ana Torres (nuevo integrante)</td><td>05/11/2026</td><td><code>RITM0044300</code></td></tr>
+  <tr><td>Token de <code>nexhub-kubedb-sa</code> (dashboard)</td><td>DEV</td><td>Juan Pérez</td><td>12/11/2026</td><td><code>RITM0044700</code></td></tr>
+ </tbody>
+</table>
+<h2 data-id="om-secretos">Registro de secretos recibidos</h2>
+<p class="note" data-kwn>Secretos cuyo valor envía el equipo por ticket y se cargan a mano en Secrets Manager. El valor nunca se copia aquí ni en otro lugar; el ticket es la evidencia. Esta tabla acumula filas.</p>
+<table data-w="36,16,24,32,20,22">
+ <thead><tr><th>Secreto</th><th>Ambiente</th><th>Acción</th><th>Solicitado por</th><th>Fecha</th><th>Ticket</th></tr></thead>
+ <tbody>
+  <tr><td><code>/dev/nexhub/celmedia</code></td><td>DEV</td><td>Creado</td><td>Equipo nexhub (Juan Pérez)</td><td>10/09/2026</td><td><code>RITM0043200</code></td></tr>
+  <tr><td><code>/pre/nexhub/celmedia</code></td><td>PRE</td><td>Creado</td><td>Equipo nexhub (Juan Pérez)</td><td>16/09/2026</td><td><code>RITM0043201</code></td></tr>
+  <tr><td><code>/dev/nexhub/celmedia</code></td><td>DEV</td><td>Valor actualizado</td><td>Equipo nexhub (Ana Torres)</td><td>05/11/2026</td><td><code>RITM0044310</code></td></tr>
+ </tbody>
+</table>
+<h1 data-id="anexo-a" data-anexo>Anexo A. Network policies</h1>
+<p>Las network policies de nexhub son una plantilla igual en todos los ambientes: solo cambian algunos valores. Por eso los valores se definen una vez como grupos con nombre y las reglas usan esos nombres. El detalle exacto (selectores y YAML completo) está en el repositorio Flux de cada ambiente.</p>
+<h2 data-id="anexo-grupos">Grupos de valores</h2>
+<p class="lbl" data-kwn>Cambian por ambiente</p>
+<table data-w="42,36,36,36">
+ <thead><tr><th>Grupo</th><th>DEV</th><th>PRE</th><th>PRO</th></tr></thead>
+ <tbody>
+  <tr><td>Red GS (nodos, API server, LB)</td><td><code>107.144.50.128/25</code></td><td><code>107.144.186.128/25</code></td><td class="pend">Pendiente de registrar</td></tr>
+  <tr><td>Recursos del proyecto</td><td><code>107.144.50.0/25</code></td><td><code>107.144.186.0/25</code></td><td class="pend">Pendiente de registrar</td></tr>
+ </tbody>
+</table>
+<p class="lbl" data-kwn>Iguales en todos los ambientes</p>
+<table data-w="40,110">
+ <thead><tr><th>Grupo</th><th>CIDR</th></tr></thead>
+ <tbody>
+  <tr><td>API server (clusterIP)</td><td><code>172.20.0.1/32</code></td></tr>
+  <tr><td>Proxy corporativo</td><td><code>146.112.0.0/16 · 151.186.0.0/16 · 155.190.0.0/16 · 24.206.64.0/18 · 162.10.128.0/17 · 24.239.184.0/24 · 163.116.162.0/24</code></td></tr>
+  <tr><td>VPC endpoints</td><td><code>100.91.0.0/16</code> (eu-west-1) · <code>107.144.0.0/16</code> (us-east-1)</td></tr>
+  <tr><td>Prefix list DynamoDB</td><td><code>3.218.180.0/23 · 3.218.182.0/24 · 35.71.68.0/23 · 35.71.70.0/24 · 52.119.224.0/20 · 52.94.0.0/22 · 35.71.76.0/23 · 35.71.78.0/24</code></td></tr>
+  <tr><td>Prefix list S3</td><td><code>16.15.156.0/22 · 16.15.160.0/19 · 16.15.192.0/18 · 16.182.0.0/16 · 18.34.0.0/19 · 18.34.232.0/21 · 3.5.0.0/19 · 52.216.0.0/15 · 54.231.0.0/16</code></td></tr>
+  <tr><td>Servidor Contáctanos</td><td><code>180.194.16.235/32</code></td></tr>
+  <tr><td>IMDS</td><td><code>169.254.169.254/32</code></td></tr>
+ </tbody>
+</table>
+<h2 data-id="anexo-base">Reglas base de los spaces de aplicación</h2>
+<p class="note" data-kwn>Se aplican en <code>cpe-nexhub-neg-{amb}</code> y <code>cpe-nexhub-tec-{amb}</code>.</p>
+<table data-w="32,17,29,18,18,18,18">
+ <thead><tr><th>Policy</th><th>Dirección</th><th>Origen o destino</th><th>Puerto</th><th>DEV</th><th>PRE</th><th>PRO</th></tr></thead>
+ <tbody>
+  <tr><td><code>allow-ingress-from-nginx</code></td><td>Ingress</td><td>NGINX (<code>cpe-nexhub-ingres-{amb}</code>)</td><td>Todos</td><td>Aplicada</td><td>Aplicada</td><td>Aplicada</td></tr>
+  <tr><td><code>default-allow-operators</code></td><td>Ingress</td><td>Sysdig agent</td><td>12000/TCP</td><td>Aplicada</td><td>Aplicada</td><td>Aplicada</td></tr>
+  <tr><td><code>default-allow-operators</code></td><td>Ingress</td><td>Dynatrace operator</td><td>Todos</td><td>Aplicada</td><td>Aplicada</td><td>Aplicada</td></tr>
+  <tr><td><code>default-allow-operators</code></td><td>Ingress</td><td>Red GS</td><td>443/TCP<br>80/TCP</td><td>Aplicada</td><td>Aplicada</td><td>Aplicada</td></tr>
+  <tr><td><code>default-allow-operators</code></td><td>Egress</td><td>kube-dns</td><td>53/TCP-UDP</td><td>Aplicada</td><td>Aplicada</td><td>Aplicada</td></tr>
+  <tr><td><code>default-allow-operators</code></td><td>Egress</td><td>Dynatrace ActiveGate</td><td>9998/TCP<br>9999/TCP</td><td>Aplicada</td><td>Aplicada</td><td>Aplicada</td></tr>
+  <tr><td><code>default-allow-operators</code></td><td>Egress</td><td>API server, Red GS, Proxy corporativo, VPC endpoints</td><td>443/TCP<br>8081/TCP</td><td>Aplicada</td><td>Aplicada</td><td>Aplicada</td></tr>
+  <tr><td><code>default-allow-operators</code></td><td>Egress</td><td>IMDS</td><td>80/TCP</td><td>Aplicada</td><td>Aplicada</td><td>Aplicada</td></tr>
+  <tr><td><code>allow-egress-to-project-resources</code></td><td>Egress</td><td>Recursos del proyecto</td><td>443/TCP<br>5432/TCP</td><td class="pend">Pendiente</td><td>Aplicada</td><td>Aplicada</td></tr>
+  <tr><td><code>allow-egress-to-consumer-server</code></td><td>Egress</td><td>Servidor Contáctanos</td><td>80/TCP</td><td>Aplicada</td><td>Aplicada</td><td>Aplicada</td></tr>
+ </tbody>
+</table>
+<p class="note">En DEV, <code>allow-egress-to-project-resources</code> falta solo en <code>cpe-nexhub-neg-dev</code>.</p>
+<h2 data-id="anexo-ingres">Reglas propias de cpe-nexhub-ingres-{amb}</h2>
+<table data-w="32,17,29,18,18,18,18">
+ <thead><tr><th>Policy</th><th>Dirección</th><th>Origen o destino</th><th>Puerto</th><th>DEV</th><th>PRE</th><th>PRO</th></tr></thead>
+ <tbody>
+  <tr><td><code>ingress-allow-ingress-to-nginx</code></td><td>Ingress</td><td>Red GS, rango de servicios del clúster</td><td>8443/TCP</td><td>Aplicada</td><td>Aplicada</td><td>Aplicada</td></tr>
+  <tr><td><code>egress-allow-nginx-to-all-ns</code></td><td>Egress</td><td>Namespaces <code>cpe-nexhub-neg-{amb}</code> y <code>cpe-nexhub-tec-{amb}</code></td><td>Todos</td><td>Aplicada</td><td>Aplicada</td><td>Aplicada</td></tr>
+ </tbody>
+</table>
+<h2 data-id="anexo-neg">Reglas propias de cpe-nexhub-neg-{amb}</h2>
+<table data-w="32,17,29,18,18,18,18">
+ <thead><tr><th>Policy</th><th>Dirección</th><th>Origen o destino</th><th>Puerto</th><th>DEV</th><th>PRE</th><th>PRO</th></tr></thead>
+ <tbody>
+  <tr><td><code>egress-allow-443-to-cidrs-dynamo</code></td><td>Egress</td><td>Prefix list DynamoDB</td><td>443/TCP</td><td>Aplicada</td><td>Aplicada</td><td>Aplicada</td></tr>
+  <tr><td><code>default-allow-cpe-nxhbsc-bewatchscreening</code></td><td>Ingress</td><td>Desde <code>cpe-nxhbsc-beknowyocustomer</code></td><td>8080/TCP</td><td>Aplicada</td><td>Aplicada</td><td>Aplicada</td></tr>
+  <tr><td><code>default-allow-cpe-nxhbsc-beknowyocustomer</code></td><td>Egress</td><td>Hacia <code>cpe-nxhbsc-bewatchscreening</code></td><td>8080/TCP</td><td>Aplicada</td><td>Aplicada</td><td>Aplicada</td></tr>
+ </tbody>
+</table>
+<h2 data-id="anexo-tec">Reglas propias de cpe-nexhub-tec-{amb}</h2>
+<table data-w="32,17,29,18,18,18,18">
+ <thead><tr><th>Policy</th><th>Dirección</th><th>Origen o destino</th><th>Puerto</th><th>DEV</th><th>PRE</th><th>PRO</th></tr></thead>
+ <tbody>
+  <tr><td><code>egress-allow-443-to-cidrs-dynamo-s3</code></td><td>Egress</td><td>Prefix list DynamoDB, Prefix list S3</td><td>443/TCP</td><td>Aplicada</td><td>Aplicada</td><td>Aplicada</td></tr>
+  <tr><td><code>default-allow-cpe-nxhbsc-bedocmanagement</code></td><td>Ingress</td><td>Desde <code>cpe-nxhbsc-bedigitsignature</code> y <code>cpe-nxhbsc-beidentbiometric</code></td><td>8080/TCP</td><td>Aplicada</td><td>Aplicada</td><td>Aplicada</td></tr>
+  <tr><td><code>default-allow-cpe-nxhbsc-bedigitsignature</code></td><td>Egress</td><td>Hacia <code>cpe-nxhbsc-bedocmanagement</code></td><td>8080/TCP</td><td>Aplicada</td><td>Aplicada</td><td>Aplicada</td></tr>
+  <tr><td><code>default-allow-cpe-nxhbsc-beidentbiometric</code></td><td>Egress</td><td>Hacia <code>cpe-nxhbsc-bedocmanagement</code></td><td>8080/TCP</td><td>Aplicada</td><td>Aplicada</td><td>Aplicada</td></tr>
+ </tbody>
+</table>
+
+</div><!-- /#src -->
+
+<script>
+(async function(){
+  try{ await document.fonts.ready; }catch(e){}
+  const MM = 96/25.4, CH = 247*MM, DOC='nexhub · Repositorios compartidos y cambios manuales · 20261122-v01';
+  const src = [...document.querySelectorAll('#src > *')];
+  const meas = document.getElementById('measure');
+
+  /* numeracion de titulos (en Word la hace la lista multinivel de Titulo 1 y Titulo 2) */
+  let n1=0,n2=0; const tocItems=[];
+  src.forEach(el=>{
+    if(el.tagName==='H1'){ n2=0; if(el.hasAttribute('data-anexo')){ el._num=''; } else { n1++; el._num=n1+'.'; } }
+    else if(el.tagName==='H2'){ n2++; el._num=String.fromCharCode(96+n2)+')'; }
+    if(el.dataset.id) el.id=el.dataset.id;   /* identificador estable: los enlaces internos no dependen del numero */
+    if(el._num){ const s=document.createElement('span'); s.className='num'; s.textContent=el._num; el.prepend(s); }
+  });
+
+  document.querySelectorAll('#src .fq').forEach(e=>{ e.innerHTML=e.textContent.replace(/\./g,'.<wbr>'); });
+
+  /* anchos de columna */
+  src.filter(e=>e.tagName==='TABLE').forEach(t=>{
+    const w=t.dataset.w.split(',').map(Number), sum=w.reduce((a,b)=>a+b,0);
+    if(Math.abs(sum-150)>0.01) console.warn('Suma de columnas =',sum,'mm (debe ser 150):',t.tHead.textContent.trim());
+    const cg=document.createElement('colgroup');
+    w.forEach(x=>{const c=document.createElement('col'); c.style.width=x+'mm'; cg.appendChild(c);});
+    t.prepend(cg);
+  });
+
+  /* medicion */
+  function measure(el){
+    meas.innerHTML=''; const c=el.cloneNode(true); meas.appendChild(c);
+    const cs=getComputedStyle(c), r=c.getBoundingClientRect();
+    const o={el, h:r.height, mt:parseFloat(cs.marginTop), mb:parseFloat(cs.marginBottom),
+             kwn: el.matches('h1,h2,h3,[data-kwn]'), table: el.tagName==='TABLE'};
+    if(o.table){
+      o.hh=c.tHead.getBoundingClientRect().height;
+      o.rows=[...c.tBodies[0].rows].map((tr,i)=>({el:el.tBodies[0].rows[i], h:tr.getBoundingClientRect().height}));
+      o.total=o.hh+o.rows.reduce((a,r)=>a+r.h,0)+2;
+      o.keep=o.rows.length<=6 && o.total<CH*0.6;   /* tabla corta: no se parte entre hojas */
+    }
+    return o;
+  }
+  const blocks=src.map(measure);
+
+  /* paginacion */
+  const pages=[]; let used=0;
+  const newPage=()=>{ pages.push({items:[]}); used=0; };
+  newPage();
+  const cur=()=>pages[pages.length-1];
+
+  function place(b){
+    if(!b.table){
+      const first=used===0, top=first?0:b.mt;
+      cur().items.push({b, first});
+      used+=top+b.h+b.mb;
+      if(b.el.tagName==='H1'||b.el.tagName==='H2') tocItems.push({el:b.el, page:pages.length-1});
+      return;
+    }
+    let idx=0;
+    while(idx<b.rows.length){
+      const first=used===0, top=first?0:b.mt;
+      const avail=CH-used-top-b.hh-2;
+      if(b.keep && idx===0 && used>0 && top+b.total>CH-used){ newPage(); continue; }
+      let take=0,sum=0;
+      while(idx+take<b.rows.length && sum+b.rows[idx+take].h<=avail){ sum+=b.rows[idx+take].h; take++; }
+      if(take===0){ if(used===0) take=1, sum=b.rows[idx].h; else { newPage(); continue; } }
+      const last=idx+take>=b.rows.length;
+      cur().items.push({b, from:idx, to:idx+take, first, last});
+      used+=top+b.hh+sum+2+(last?b.mb:0);
+      idx+=take;
+      if(!last) newPage();
+    }
+  }
+
+  for(let i=0;i<blocks.length;i++){
+    let req=0, j=i, u=used;
+    for(;;){
+      const b=blocks[j], top=(u===0&&req===0)?0:b.mt;
+      if(b.table){ req+=top+(b.keep?b.total:b.hh+b.rows[0].h+2); break; }
+      req+=top+b.h+b.mb;
+      if(!b.kwn || j===blocks.length-1) break;
+      j++;
+    }
+    if(used>0 && used+req>CH) newPage();
+    for(let k=i;k<=j;k++) place(blocks[k]);
+    i=j;
+  }
+
+  /* render */
+  const root=document.getElementById('pages');
+
+  /* indice: se mide primero para saber cuantas hojas ocupa (puede ser mas de una) */
+  function tocEntry(t, pageNum){
+    const l2=t.el.tagName==='H2';
+    const txt=t.el._num ? t.el.textContent.replace(/^(\d+\.|[a-z]\))/,'') : t.el.textContent;
+    const d=document.createElement('div'); d.className='te'+(l2?' l2':'');
+    d.innerHTML='<span class="n">'+t.el._num+'</span><span class="x"></span><span class="d"></span><span class="p">'+pageNum+'</span>';
+    const a=document.createElement('a'); a.href='#'+t.el.id; a.textContent=txt; d.querySelector('.x').appendChild(a); d.addEventListener('click',e=>{if(e.target.tagName!=='A') a.click();});
+    return d;
+  }
+  const tocPages=[[]]; let tocUsed=0;
+  { meas.innerHTML=''; const tt=document.createElement('p'); tt.className='toc-t'; tt.textContent='Índice'; meas.appendChild(tt);
+    const cs=getComputedStyle(tt); tocUsed=tt.getBoundingClientRect().height+parseFloat(cs.marginBottom);
+    tocItems.forEach(t=>{
+      meas.innerHTML=''; const d=tocEntry(t,'99'); meas.appendChild(d);
+      const h=d.getBoundingClientRect().height+parseFloat(getComputedStyle(d).marginBottom);
+      if(tocUsed+h>CH){ tocPages.push([]); tocUsed=0; }
+      tocPages[tocPages.length-1].push(t); tocUsed+=h;
+    }); }
+  const nToc=tocPages.length;
+  const total=1+nToc+pages.length;
+  function mkPage(cls){
+    const p=document.createElement('section'); p.className='page '+(cls||'');
+    const c=document.createElement('div'); c.className='content'; p.appendChild(c); root.appendChild(p); return {p,c};
+  }
+  function foot(p,n){
+    const f=document.createElement('div'); f.className='foot';
+    f.innerHTML='<span>'+DOC+'</span><span>Página '+n+' de '+total+'</span>'; p.appendChild(f);
+  }
+
+  /* portada (hoja 1) */
+  const cv=mkPage('cover');
+  cv.p.insertAdjacentHTML('afterbegin','<div class="banner"></div>');
+  cv.c.innerHTML =
+    '<p class="c25">&nbsp;</p>'+
+    '<p class="org">Banco Santander — Infraestructura</p>'+
+    '<p class="t36">Repositorios compartidos y cambios manuales</p>'+
+    '<div class="sp12"></div><div class="sp12"></div><div class="sp12"></div>'+
+    '<p class="fld"><b>Proyecto:</b> Nube</p>'+
+    '<p class="fld"><b>Aplicación:</b> nexhub</p>'+
+    '<p class="fld"><b>Tracking code:</b> NEXHUB</p>'+
+    '<p class="fld"><b>Versión del documento:</b> 20261122-v01</p>'+
+    '<p class="fld"><b>Responsable:</b> Jhans De La Cruz</p>'+
+    '<p class="fld"><b>Clasificación:</b> USO INTERNO</p>';
+
+  /* indice (hojas 2 en adelante) */
+  tocPages.forEach((items,k)=>{
+    const tp=mkPage(); foot(tp.p,2+k);
+    if(k===0) tp.c.innerHTML='<p class="toc-t">Índice</p>';
+    items.forEach(t=>tp.c.appendChild(tocEntry(t, t.page+2+nToc)));
+  });
+
+  /* contenido */
+  pages.forEach((pg,i)=>{
+    const P=mkPage(); foot(P.p,i+2+nToc);
+    pg.items.forEach(it=>{
+      let node;
+      if(!it.b.table){ node=it.b.el.cloneNode(true); }
+      else{
+        const t=it.b.el; node=t.cloneNode(false);
+        node.appendChild(t.querySelector('colgroup').cloneNode(true));
+        node.appendChild(t.tHead.cloneNode(true));
+        const tb=document.createElement('tbody');
+        for(let k=it.from;k<it.to;k++) tb.appendChild(it.b.rows[k].el.cloneNode(true));
+        node.appendChild(tb);
+        if(!it.last) node.style.marginBottom='0';
+      }
+      if(it.first) node.style.marginTop='0';
+      P.c.appendChild(node);
+    });
+  });
+
+  /* controles */
+  document.getElementById('g').addEventListener('change',e=>document.body.classList.toggle('guides',e.target.checked));
+  document.getElementById('z').addEventListener('change',e=>{root.style.zoom=e.target.value;});
+  document.getElementById('src').remove(); meas.remove();
+  /* ids duplicados por la medicion: se conservan solo los de las hojas */
+  window.__done={pages:total};
+})();
+</script>
+</body>
+</html>

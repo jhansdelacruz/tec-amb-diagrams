@@ -1,0 +1,71 @@
+<h1 data-id="anexo-a" data-anexo>Anexo A. Network policies</h1>
+<p>Las network policies de nexhub son una plantilla igual en todos los ambientes: solo cambian algunos valores. Por eso los valores se definen una vez como grupos con nombre y las reglas usan esos nombres. El detalle exacto (selectores y YAML completo) está en el repositorio Flux de cada ambiente.</p>
+<h2 data-id="anexo-grupos">Grupos de valores</h2>
+<p class="lbl" data-kwn>Cambian por ambiente</p>
+<table data-w="42,36,36,36">
+ <thead><tr><th>Grupo</th><th>DEV</th><th>PRE</th><th>PRO</th></tr></thead>
+ <tbody>
+  <tr><td>Red GS (nodos, API server, LB)</td><td><code>107.144.50.128/25</code></td><td><code>107.144.186.128/25</code></td><td class="pend">Pendiente de registrar</td></tr>
+  <tr><td>Recursos del proyecto</td><td><code>107.144.50.0/25</code></td><td><code>107.144.186.0/25</code></td><td class="pend">Pendiente de registrar</td></tr>
+ </tbody>
+</table>
+<p class="lbl" data-kwn>Iguales en todos los ambientes</p>
+<table data-w="40,110">
+ <thead><tr><th>Grupo</th><th>CIDR</th></tr></thead>
+ <tbody>
+  <tr><td>API server (clusterIP)</td><td><code>172.20.0.1/32</code></td></tr>
+  <tr><td>Proxy corporativo</td><td><code>146.112.0.0/16 · 151.186.0.0/16 · 155.190.0.0/16 · 24.206.64.0/18 · 162.10.128.0/17 · 24.239.184.0/24 · 163.116.162.0/24</code></td></tr>
+  <tr><td>VPC endpoints</td><td><code>100.91.0.0/16</code> (eu-west-1) · <code>107.144.0.0/16</code> (us-east-1)</td></tr>
+  <tr><td>Prefix list DynamoDB</td><td><code>3.218.180.0/23 · 3.218.182.0/24 · 35.71.68.0/23 · 35.71.70.0/24 · 52.119.224.0/20 · 52.94.0.0/22 · 35.71.76.0/23 · 35.71.78.0/24</code></td></tr>
+  <tr><td>Prefix list S3</td><td><code>16.15.156.0/22 · 16.15.160.0/19 · 16.15.192.0/18 · 16.182.0.0/16 · 18.34.0.0/19 · 18.34.232.0/21 · 3.5.0.0/19 · 52.216.0.0/15 · 54.231.0.0/16</code></td></tr>
+  <tr><td>Servidor Contáctanos</td><td><code>180.194.16.235/32</code></td></tr>
+  <tr><td>IMDS</td><td><code>169.254.169.254/32</code></td></tr>
+ </tbody>
+</table>
+<h2 data-id="anexo-base">Reglas base de los spaces de aplicación</h2>
+<p class="note" data-kwn>Se aplican en <code>cpe-nexhub-neg-{amb}</code> y <code>cpe-nexhub-tec-{amb}</code>.</p>
+<table data-w="32,17,29,18,18,18,18">
+ <thead><tr><th>Policy</th><th>Dirección</th><th>Origen o destino</th><th>Puerto</th><th>DEV</th><th>PRE</th><th>PRO</th></tr></thead>
+ <tbody>
+  <tr><td><code>allow-ingress-from-nginx</code></td><td>Ingress</td><td>NGINX (<code>cpe-nexhub-ingres-{amb}</code>)</td><td>Todos</td><td>Aplicada</td><td>Aplicada</td><td>Aplicada</td></tr>
+  <tr><td><code>default-allow-operators</code></td><td>Ingress</td><td>Sysdig agent</td><td>12000/TCP</td><td>Aplicada</td><td>Aplicada</td><td>Aplicada</td></tr>
+  <tr><td><code>default-allow-operators</code></td><td>Ingress</td><td>Dynatrace operator</td><td>Todos</td><td>Aplicada</td><td>Aplicada</td><td>Aplicada</td></tr>
+  <tr><td><code>default-allow-operators</code></td><td>Ingress</td><td>Red GS</td><td>443/TCP<br>80/TCP</td><td>Aplicada</td><td>Aplicada</td><td>Aplicada</td></tr>
+  <tr><td><code>default-allow-operators</code></td><td>Egress</td><td>kube-dns</td><td>53/TCP-UDP</td><td>Aplicada</td><td>Aplicada</td><td>Aplicada</td></tr>
+  <tr><td><code>default-allow-operators</code></td><td>Egress</td><td>Dynatrace ActiveGate</td><td>9998/TCP<br>9999/TCP</td><td>Aplicada</td><td>Aplicada</td><td>Aplicada</td></tr>
+  <tr><td><code>default-allow-operators</code></td><td>Egress</td><td>API server, Red GS, Proxy corporativo, VPC endpoints</td><td>443/TCP<br>8081/TCP</td><td>Aplicada</td><td>Aplicada</td><td>Aplicada</td></tr>
+  <tr><td><code>default-allow-operators</code></td><td>Egress</td><td>IMDS</td><td>80/TCP</td><td>Aplicada</td><td>Aplicada</td><td>Aplicada</td></tr>
+  <tr><td><code>allow-egress-to-project-resources</code></td><td>Egress</td><td>Recursos del proyecto</td><td>443/TCP<br>5432/TCP</td><td class="pend">Pendiente</td><td>Aplicada</td><td>Aplicada</td></tr>
+  <tr><td><code>allow-egress-to-consumer-server</code></td><td>Egress</td><td>Servidor Contáctanos</td><td>80/TCP</td><td>Aplicada</td><td>Aplicada</td><td>Aplicada</td></tr>
+ </tbody>
+</table>
+<p class="note">En DEV, <code>allow-egress-to-project-resources</code> falta solo en <code>cpe-nexhub-neg-dev</code>.</p>
+<h2 data-id="anexo-ingres">Reglas propias de cpe-nexhub-ingres-{amb}</h2>
+<table data-w="32,17,29,18,18,18,18">
+ <thead><tr><th>Policy</th><th>Dirección</th><th>Origen o destino</th><th>Puerto</th><th>DEV</th><th>PRE</th><th>PRO</th></tr></thead>
+ <tbody>
+  <tr><td><code>ingress-allow-ingress-to-nginx</code></td><td>Ingress</td><td>Red GS, rango de servicios del clúster</td><td>8443/TCP</td><td>Aplicada</td><td>Aplicada</td><td>Aplicada</td></tr>
+  <tr><td><code>egress-allow-nginx-to-all-ns</code></td><td>Egress</td><td>Namespaces <code>cpe-nexhub-neg-{amb}</code> y <code>cpe-nexhub-tec-{amb}</code></td><td>Todos</td><td>Aplicada</td><td>Aplicada</td><td>Aplicada</td></tr>
+ </tbody>
+</table>
+<h2 data-id="anexo-neg">Reglas propias de cpe-nexhub-neg-{amb}</h2>
+<table data-w="32,17,29,18,18,18,18">
+ <thead><tr><th>Policy</th><th>Dirección</th><th>Origen o destino</th><th>Puerto</th><th>DEV</th><th>PRE</th><th>PRO</th></tr></thead>
+ <tbody>
+  <tr><td><code>egress-allow-443-to-cidrs-dynamo</code></td><td>Egress</td><td>Prefix list DynamoDB</td><td>443/TCP</td><td>Aplicada</td><td>Aplicada</td><td>Aplicada</td></tr>
+  <tr><td><code>default-allow-cpe-nxhbsc-bewatchscreening</code></td><td>Ingress</td><td>Desde <code>cpe-nxhbsc-beknowyocustomer</code></td><td>8080/TCP</td><td>Aplicada</td><td>Aplicada</td><td>Aplicada</td></tr>
+  <tr><td><code>default-allow-cpe-nxhbsc-beknowyocustomer</code></td><td>Egress</td><td>Hacia <code>cpe-nxhbsc-bewatchscreening</code></td><td>8080/TCP</td><td>Aplicada</td><td>Aplicada</td><td>Aplicada</td></tr>
+ </tbody>
+</table>
+<h2 data-id="anexo-tec">Reglas propias de cpe-nexhub-tec-{amb}</h2>
+<table data-w="32,17,29,18,18,18,18">
+ <thead><tr><th>Policy</th><th>Dirección</th><th>Origen o destino</th><th>Puerto</th><th>DEV</th><th>PRE</th><th>PRO</th></tr></thead>
+ <tbody>
+  <tr><td><code>egress-allow-443-to-cidrs-dynamo-s3</code></td><td>Egress</td><td>Prefix list DynamoDB, Prefix list S3</td><td>443/TCP</td><td>Aplicada</td><td>Aplicada</td><td>Aplicada</td></tr>
+  <tr><td><code>default-allow-cpe-nxhbsc-bedocmanagement</code></td><td>Ingress</td><td>Desde <code>cpe-nxhbsc-bedigitsignature</code> y <code>cpe-nxhbsc-beidentbiometric</code></td><td>8080/TCP</td><td>Aplicada</td><td>Aplicada</td><td>Aplicada</td></tr>
+  <tr><td><code>default-allow-cpe-nxhbsc-bedigitsignature</code></td><td>Egress</td><td>Hacia <code>cpe-nxhbsc-bedocmanagement</code></td><td>8080/TCP</td><td>Aplicada</td><td>Aplicada</td><td>Aplicada</td></tr>
+  <tr><td><code>default-allow-cpe-nxhbsc-beidentbiometric</code></td><td>Egress</td><td>Hacia <code>cpe-nxhbsc-bedocmanagement</code></td><td>8080/TCP</td><td>Aplicada</td><td>Aplicada</td><td>Aplicada</td></tr>
+ </tbody>
+</table>
+
+</div><!-- /#src -->

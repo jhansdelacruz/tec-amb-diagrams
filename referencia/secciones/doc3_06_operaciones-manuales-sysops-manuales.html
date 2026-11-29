@@ -1,0 +1,53 @@
+<h1 data-id="operaciones-manuales">Operaciones manuales · sysops-manuales</h1>
+<p>Operaciones hechas a mano que no son recursos de un repositorio: scripts y cargas, usuarios de base de datos y credenciales. Las tablas de estado (usuarios y credenciales) muestran lo vigente; las de registro (scripts y cargas, entregas y secretos recibidos) acumulan filas. Nunca se registran contraseñas ni valores de secretos; solo dónde están y quién los pidió.</p>
+<h2 data-id="om-scripts">Scripts y cargas manuales</h2>
+<p class="note" data-kwn>Registro de lo que se ejecutó a mano: una fila por ticket aplicado, de la más reciente a la más antigua. El detalle está en <span class="lnk">04_OperacionesManuales</span>, en la carpeta de cada ticket, con los archivos numerados en el orden de ejecución (incluidos los comandos previos propios). Las operaciones sin ticket usan el identificador <code>JNTK</code> + fecha + correlativo del día.</p>
+<table data-w="20,17,30,57,26">
+ <thead><tr><th>Fecha</th><th>Ambiente</th><th>Ticket</th><th>Qué se hizo</th><th>Destino</th></tr></thead>
+ <tbody>
+  <tr><td>20/11/2026</td><td>DEV</td><td><code>JNTK20261120-01</code></td><td>Ajuste de registros del catálogo</td><td>DynamoDB<br><code>cpe{env}ae1ddbnexhubgene001</code></td></tr>
+  <tr><td>19/11/2026</td><td>PRE</td><td><code>RITM0045077</code></td><td>Elimina la tabla de reportes y crea los esquemas de reportes y auditoría</td><td>RDS<br><code>cpe{env}ae1rdsnexhubgene001</code></td></tr>
+  <tr><td>18/11/2026</td><td>DEV</td><td><code>RITM0045060</code></td><td>Carga de parametría y usuarios de prueba</td><td>RDS<br><code>cpe{env}ae1rdsnexhubgene001</code></td></tr>
+  <tr><td>14/11/2026</td><td>DEV</td><td><code>RITM0044750</code></td><td>Carga de plantillas de correo</td><td>S3<br><code>cpe{env}ae1as3nexhubgene001</code></td></tr>
+  <tr><td>12/11/2026</td><td>DEV</td><td><code>RITM0044700</code></td><td>Carga inicial del catálogo. Reemplaza lo cargado en <code>RITM0044650</code></td><td>DynamoDB<br><code>cpe{env}ae1ddbnexhubgene001</code></td></tr>
+  <tr><td>10/11/2026</td><td>DEV</td><td><code>RITM0044600</code></td><td>Crea los esquemas de reportes y auditoría</td><td>RDS<br><code>cpe{env}ae1rdsnexhubgene001</code></td></tr>
+ </tbody>
+</table>
+<h2 data-id="om-usuarios">Usuarios de base de datos</h2>
+<p class="note" data-kwn>Usuarios creados dentro de <code>cpe{env}ae1rdsnexhubgene001</code> (cuenta Workload, creado por el repositorio de la aplicación). Cada fila es un usuario lógico; cada celda indica su estado y su nombre real en ese ambiente.</p>
+<table data-w="17,19,15,20,26,26,27">
+ <thead><tr><th>Usuario lógico</th><th>Uso</th><th>Permisos</th><th>Credencial</th><th>DEV</th><th>PRE</th><th>PRO</th></tr></thead>
+ <tbody>
+  <tr><td>Equipo de desarrollo</td><td>Conexión desde máquinas del equipo</td><td>Lectura y escritura</td><td>KeePass<span class="sub"><code>Nube/nexhub/{amb}/equipo</code></span></td><td>Creado<br><code>usr_nexhub_dev</code></td><td>Creado<br><code>usr_nxh_qa</code></td><td class="na">No aplica</td></tr>
+  <tr><td>Aplicación</td><td>Microservicios de negocio (EKS)</td><td>Lectura y escritura</td><td>EKS<span class="sub"><code>/{amb}/nexhub/postgresql</code></span></td><td>Creado<br><code>usr_nexhub_app</code></td><td>Creado<br><code>usr_nexhub_app</code></td><td>Creado<br><code>app_nexhub_prd</code></td></tr>
+ </tbody>
+</table>
+<h2 data-id="om-credenciales">Otras credenciales que administro</h2>
+<p class="note" data-kwn>Credenciales que no son usuarios de base de datos y que entrego a personas. Nunca se registra su valor; solo dónde está.</p>
+<table data-w="26,26,34,20,20,24">
+ <thead><tr><th>Credencial</th><th>Uso</th><th>Credencial en</th><th>DEV</th><th>PRE</th><th>PRO</th></tr></thead>
+ <tbody>
+  <tr><td>Token de <code>nexhub-kubedb-sa</code></td><td>Acceso al dashboard de Kubernetes</td><td>KeePass<span class="sub"><code>Nube/nexhub/{amb}/dashboard</code></span></td><td>Creado</td><td>Creado</td><td class="pend">Pendiente de confirmar</td></tr>
+ </tbody>
+</table>
+<h2 data-id="om-entregas">Entregas de credenciales</h2>
+<p class="note" data-kwn>Una fila por entrega, de cualquier credencial. Esta tabla acumula filas.</p>
+<table data-w="40,16,44,22,28">
+ <thead><tr><th>Credencial</th><th>Ambiente</th><th>Entregado a</th><th>Fecha</th><th>Ticket</th></tr></thead>
+ <tbody>
+  <tr><td><code>usr_nexhub_dev</code> (RDS)</td><td>DEV</td><td>Equipo nexhub (Juan Pérez)</td><td>10/09/2026</td><td><code>RITM0043120</code></td></tr>
+  <tr><td><code>usr_nxh_qa</code> (RDS)</td><td>PRE</td><td>Equipo nexhub (Juan Pérez)</td><td>16/09/2026</td><td><code>RITM0043121</code></td></tr>
+  <tr><td><code>usr_nexhub_dev</code> (RDS)</td><td>DEV</td><td>Ana Torres (nuevo integrante)</td><td>05/11/2026</td><td><code>RITM0044300</code></td></tr>
+  <tr><td>Token de <code>nexhub-kubedb-sa</code> (dashboard)</td><td>DEV</td><td>Juan Pérez</td><td>12/11/2026</td><td><code>RITM0044700</code></td></tr>
+ </tbody>
+</table>
+<h2 data-id="om-secretos">Registro de secretos recibidos</h2>
+<p class="note" data-kwn>Secretos cuyo valor envía el equipo por ticket y se cargan a mano en Secrets Manager. El valor nunca se copia aquí ni en otro lugar; el ticket es la evidencia. Esta tabla acumula filas.</p>
+<table data-w="36,16,24,32,20,22">
+ <thead><tr><th>Secreto</th><th>Ambiente</th><th>Acción</th><th>Solicitado por</th><th>Fecha</th><th>Ticket</th></tr></thead>
+ <tbody>
+  <tr><td><code>/dev/nexhub/celmedia</code></td><td>DEV</td><td>Creado</td><td>Equipo nexhub (Juan Pérez)</td><td>10/09/2026</td><td><code>RITM0043200</code></td></tr>
+  <tr><td><code>/pre/nexhub/celmedia</code></td><td>PRE</td><td>Creado</td><td>Equipo nexhub (Juan Pérez)</td><td>16/09/2026</td><td><code>RITM0043201</code></td></tr>
+  <tr><td><code>/dev/nexhub/celmedia</code></td><td>DEV</td><td>Valor actualizado</td><td>Equipo nexhub (Ana Torres)</td><td>05/11/2026</td><td><code>RITM0044310</code></td></tr>
+ </tbody>
+</table>

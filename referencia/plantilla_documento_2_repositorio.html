@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Folium · nexhub · Repositorio de la aplicación</title>
+<style>
+/* =====================================================================
+   Medidas reales del Word de referencia
+   Hoja A4 = 210 x 297 mm (11906 x 16838 twips)
+   Margenes: superior/inferior 25 mm (1417), izquierdo/derecho 30 mm (1701)
+   Ancho util = 150 mm. Alto util = 247 mm.
+   Encabezado/pie a 12,5 mm del borde (708).
+   ===================================================================== */
+:root{
+  --ink:#1A1A1A; --muted:#595959; --h1:#0070C0; --brand:#0F4761; --link:#0070C0; --esquina:#0F4761;
+  --line:#C9D3DD; --soft:#F3F7FB; --code:#EEF2F6;
+  --serif:Georgia,Gelasio,"Times New Roman",serif;
+  --century:"Century","Century Schoolbook","TeX Gyre Schola",Georgia,Gelasio,serif;
+  --mono:Consolas,"Liberation Mono","Courier New",monospace;
+}
+*{box-sizing:border-box}
+html{background:#8A949E}
+body{margin:0;font-family:var(--serif);font-size:12pt;color:var(--ink)}
+
+/* ---------- barra de vista previa (no es parte del documento) ---------- */
+.bar{position:sticky;top:0;z-index:50;background:#1F2A33;color:#DDE5EC;display:flex;gap:18px;align-items:center;
+  padding:8px 18px;font:12px/1.3 system-ui,"Segoe UI",sans-serif}
+.bar b{color:#fff;font-weight:600}
+.bar label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.bar select{font:inherit;background:#2E3B46;color:#fff;border:1px solid #4A5A68;border-radius:4px;padding:2px 4px}
+.bar .sp{flex:1}
+
+/* ---------- hojas ---------- */
+#pages{display:flex;flex-direction:column;align-items:center;gap:22px;padding:26px 0 60px}
+.page{position:relative;width:210mm;height:297mm;background:#fff;overflow:hidden;flex:none;
+  box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.page .content{position:absolute;left:30mm;top:25mm;width:150mm;height:247mm;display:flex;flex-direction:column;overflow:visible}
+.page .content>*{flex:none}
+body.guides .page::after{content:"";position:absolute;left:30mm;top:25mm;width:150mm;height:247mm;
+  border:1px dashed rgba(0,112,192,.55);pointer-events:none}
+.page .foot{position:absolute;left:30mm;right:30mm;bottom:12.5mm;display:flex;justify-content:space-between;
+  font-size:8pt;color:var(--muted);border-top:.5pt solid var(--line);padding-top:2mm;line-height:1.2}
+
+/* ---------- estilos de parrafo (equivalen a estilos de Word) ---------- */
+p{margin:0 0 8pt;line-height:1.7;text-align:justify}              /* Normal: Georgia 12, interlineado 1,5, justificado, 8 pt despues */
+p.note{font-size:10pt;color:var(--muted);line-height:1.6;margin-bottom:6pt}
+p.lbl{font-weight:bold;margin-bottom:4pt}
+p.center{text-align:center}
+a,.lnk{color:var(--link);text-decoration:underline}
+
+h1,h2,h3{margin:0;position:relative;line-height:1.7;text-align:left}
+h1{font-weight:normal;font-size:18pt;color:var(--h1);margin:18pt 0 4pt;padding-left:12.5mm}      /* Titulo 1: Georgia 18, 0070C0, 18 pt antes, 4 despues */
+h1 .num{position:absolute;left:-1.3mm}
+h2{font-family:var(--century);font-weight:bold;font-size:14pt;color:var(--ink);margin:8pt 0 4pt;padding-left:7.5mm} /* Titulo 2: Century 14 negrita */
+h2 .num{position:absolute;left:1.2mm}
+h3{font-weight:bold;font-size:12pt;color:var(--brand);margin:8pt 0 4pt}                              /* Titulo 3: Georgia 12 negrita 0F4761 (propuesta) */
+
+code,.mono{font-family:var(--mono);font-size:7.5pt;overflow-wrap:anywhere}
+p code,li code{font-size:10pt;background:var(--code);padding:0 2pt}
+
+/* ---------- nota destacada: parrafo con borde izquierdo y sombreado ---------- */
+.callout{border-left:3pt solid var(--h1);background:var(--soft);padding:4pt 8pt;margin:4pt 0 10pt}
+.callout p{margin:0;font-size:10pt;line-height:1.6;text-align:left}
+.callout p+p{margin-top:2pt}
+
+/* ---------- tablas ---------- */
+table{width:150mm;table-layout:fixed;border-collapse:collapse;margin:4pt 0 10pt;font-size:8pt;line-height:1.14}
+th{font-weight:bold;color:var(--brand);background:var(--soft);text-align:left;vertical-align:bottom;
+   padding:2.2mm 1.5mm 1.6mm;border-bottom:1.5pt solid var(--brand);border-top:.5pt solid var(--line)}
+td{padding:1.8mm 1.5mm;border-bottom:.5pt solid var(--line);vertical-align:top;text-align:left;overflow-wrap:anywhere}
+tbody tr:last-child td{border-bottom:1.5pt solid var(--brand)}
+/* Regla de tablas: texto y estados en Georgia 8 pt; todo identificador tecnico (nombres de recurso,
+   rutas, FQDN, tags, commits, tickets) en Consolas 7,5 pt. El color solo expresa el estado de la celda. */
+td code,td .fq{font-family:var(--mono);font-size:7.5pt;background:none;padding:0;color:inherit;overflow-wrap:anywhere}
+td .sub,td .inp,td .tkt,td .typ{display:block;font:inherit;color:inherit;letter-spacing:0;text-transform:none;margin:0}
+td.n{color:inherit;font-size:inherit}
+.uso,.sin,.noex,.pend,.acc,.na{color:inherit;font-weight:normal}
+td.sin,td.pend,td.acc{background:#FFF2CC}   /* amarillo: requiere atencion */
+td.noex,td.na{background:#EDEDED}           /* gris: no existe / no aplica en ese ambiente */
+.hl{background:#FFF2CC;padding:0 4pt}
+.hg{background:#EDEDED;padding:0 4pt}
+
+/* ---------- portada ---------- */
+.cover .banner{position:absolute;top:0;left:0;width:210mm;height:46mm;
+  background:linear-gradient(180deg,rgba(0,215,190,.20) 0%,rgba(0,190,235,.11) 38%,rgba(0,190,235,.04) 72%,rgba(255,255,255,0) 100%)}
+.cover .banner::before{content:"";position:absolute;left:0;top:0;width:100%;height:1.2mm;
+  background:linear-gradient(90deg,#5DBB63 0%,#2FD3A8 25%,#00C8D7 45%,#00A8E8 62%,#0070C0 80%,#0F4761 100%);font-size:25pt;line-height:1.8;text-align:center;margin:0 0 8pt}
+.cover .content{padding-top:15.9mm}
+.cover .c25{font-family:var(--century);font-size:25pt;line-height:1.8;text-align:center;margin:0 0 8pt}
+.cover .org{font-family:var(--century);font-size:16pt;line-height:1.8;text-align:center;color:var(--esquina);margin:0 0 8pt}
+.cover .t36{font-size:36pt;line-height:1.7;text-align:center;margin:0 0 8pt}
+.cover .fld{text-align:left;margin:0 0 8pt}
+.cover .fld b{font-weight:bold}
+.cover .sp12{height:20.4pt;margin-bottom:8pt}
+
+/* ---------- indice ---------- */
+.toc-t{font-size:18pt;line-height:1.7;color:var(--h1);margin:0 0 8pt}
+.te{display:flex;align-items:baseline;line-height:1.7;margin-bottom:5pt;font-size:12pt}
+.te .n{flex:none;width:8.5mm}
+.te .x{flex:none}
+.te .d{flex:1;border-bottom:1px dotted #666;margin:0 1mm;transform:translateY(-1.2mm)}
+.te .p{flex:none}
+.te.l2{padding-left:4.2mm}
+.te.l2 .n{width:7.5mm}
+.te a{color:inherit;text-decoration:none}
+/* indice: efecto al pasar el cursor (solo pantalla; el color sale del tema) */
+.te{transition:color .15s}
+.te .d{transition:border-color .15s}
+@media screen{
+  .te:hover{color:var(--h1);cursor:pointer}
+  .te:hover .d{border-bottom-color:var(--h1)}
+}
+
+a.int{color:var(--link);text-decoration:underline}
+
+#src,#measure{position:absolute;left:-10000px;top:0;width:150mm;visibility:hidden;display:flex;flex-direction:column}
+#src>*{flex:none}
+
+@page{size:A4;margin:0}
+@media print{
+  html,body{background:#fff}
+  .bar{display:none}
+  #pages{display:block;padding:0;zoom:1!important}
+  .page{box-shadow:none;margin:0;break-after:page}
+  body.guides .page::after{display:none}
+}
+
+/* ---------- espacio reservado para diagramas (se reemplaza por la imagen exportada de draw.io) ---------- */
+.diag{width:150mm;border:1pt dashed var(--line);background:var(--soft);padding:5mm 6mm;margin:4pt 0 10pt;
+  display:flex;flex-direction:column;justify-content:center;color:var(--muted)}
+.diag .dt{font-weight:bold;font-size:10pt;color:var(--brand);margin:0 0 3pt;text-align:center}
+.diag .ds{font-size:8pt;line-height:1.45;margin:0;text-align:center}
+.diag .ds code{font-size:7.5pt;background:none;padding:0}
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <span><b>Folium · Documento 2</b> &nbsp;Repositorio de la aplicación · Hojas A4<b></b></span>
+  <span class="sp"></span>
+  <label><input type="checkbox" id="g"> Ver márgenes (3 cm / 2,5 cm)</label>
+  <label>Zoom
+    <select id="z"><option value="0.75">75 %</option><option value="1" selected>100 %</option><option value="1.25">125 %</option></select>
+  </label>
+</div>
+
+<div id="pages"></div>
+<div id="measure"></div>
+
+<!-- ===================== CONTENIDO FUENTE ===================== -->
+<div id="src">
+
+<h1 data-id="descripcion">Descripción del repositorio</h1>
+<p>Repositorio Terraform que aprovisiona la infraestructura propia de la aplicación nexhub. Despliega únicamente en la cuenta Workload de cada ambiente; el mismo tag se promueve de DEV a PRE y a PRO.</p>
+<p data-kwn>Cada versión de este documento corresponde a un tag de entrega, es decir, un tag que llegó a PRE.</p>
+<table data-w="20,26,70,34">
+ <thead><tr><th>Ambiente</th><th>Cuenta</th><th>Alias</th><th>Número</th></tr></thead>
+ <tbody>
+  <tr><td>DEV</td><td>Workload</td><td><code>scf01-dev-glob-acc-cpe-cpedev</code></td><td><code>511194960745</code></td></tr>
+  <tr><td>PRE</td><td>Workload</td><td><code>scf01-pre-glob-acc-cpe-cpepre</code></td><td><code>266676570863</code></td></tr>
+  <tr><td>PRO</td><td>Workload</td><td><code>scf01-pro-glob-acc-cpe-cpepro</code></td><td><code>348281600354</code></td></tr>
+ </tbody>
+</table>
+<p>Los recursos que la aplicación necesita en otras cuentas (EKS, Data) se crean en los repositorios compartidos y se documentan en el documento de compartidos. El tag desplegado en cada ambiente se consulta en el documento general.</p>
+<p class="lbl" data-kwn>Marcadores de ambiente en los nombres</p>
+<table data-w="24,18,18,18,72">
+ <thead><tr><th>Marcador</th><th>DEV</th><th>PRE</th><th>PRO</th><th>Se usa en</th></tr></thead>
+ <tbody>
+  <tr><td><code>{env}</code></td><td>d3</td><td>i3</td><td>p3</td><td>Recursos con convención V-003</td></tr>
+  <tr><td><code>{amb}</code></td><td>dev</td><td>pre</td><td>pro</td><td>Roles y otros nombres con el ambiente en palabras</td></tr>
+ </tbody>
+</table>
+<p class="note">Si un nombre cambia entre ambientes de otra forma, la fila usa un nombre lógico y debajo se indican los nombres reales.</p>
+
+<h1 data-id="arquitectura">Arquitectura del repositorio</h1>
+<p data-kwn>Basada en la arquitectura del arquitecto <b>v1</b> (ver documento general).</p>
+<div class="diag" style="height:95mm"><p class="dt">[Diagrama propio del repositorio]</p><p class="ds" style="text-align:center">Fuente: <code>03_Diagramas/nexhub-wl.drawio</code></p></div>
+<p>Los microservicios de nexhub en el clúster EKS asumen los roles de esta cuenta para leer y escribir en las tablas DynamoDB y leer los reportes en S3. Los eventos se publican en la cola SQS. La base RDS y los datos sensibles se cifran con la llave KMS de la aplicación.</p>
+
+<h1 data-id="inventario">Inventario actual</h1>
+<p>Recursos que existen en el repositorio en el tag <code>0.2.3</code>. Como <code>0.2.3</code> es el punto de partida de este documento, todos los recursos existentes figuran como creados en <code>0.2.3</code>; a partir de la siguiente entrega, cada columna refleja la entrega real.</p>
+<p class="lbl" data-kwn>Resumen</p>
+<table data-w="70,52,28">
+ <thead><tr><th>Grupo</th><th>Tipo</th><th>Cantidad</th></tr></thead>
+ <tbody>
+  <tr><td><a class="int" href="#inv-bd">Base de datos</a></td><td>DynamoDB</td><td>2</td></tr>
+  <tr><td><a class="int" href="#inv-bd">Base de datos</a></td><td>RDS PostgreSQL</td><td>1</td></tr>
+  <tr><td><a class="int" href="#inv-alm">Almacenamiento</a></td><td>S3</td><td>2</td></tr>
+  <tr><td><a class="int" href="#inv-int">Integración de aplicaciones</a></td><td>SQS</td><td>1</td></tr>
+  <tr><td><a class="int" href="#inv-seg">Seguridad, identidad y conformidad</a></td><td>Rol IAM</td><td>2</td></tr>
+  <tr><td><a class="int" href="#inv-seg">Seguridad, identidad y conformidad</a></td><td>KMS</td><td>1</td></tr>
+ </tbody>
+</table>
+<h2 data-id="inv-bd">Base de datos</h2>
+<h3>DynamoDB</h3>
+<table data-w="46,52,18,17,17">
+ <thead><tr><th>Recurso</th><th>Propósito</th><th>Ambientes</th><th>Creado en</th><th>Último cambio</th></tr></thead>
+ <tbody>
+  <tr><td><code>cpe{env}ae1ddbnexhubgene001</code></td><td>Perfil de usuarios</td><td>Todos</td><td><code>0.2.3</code></td><td><code>0.2.3</code></td></tr>
+  <tr><td><code>cpe{env}ae1ddbnexhubgene002</code></td><td>Sesiones activas</td><td>Todos</td><td><code>0.2.3</code></td><td><code>0.2.3</code></td></tr>
+ </tbody>
+</table>
+<h3>RDS PostgreSQL</h3>
+<table data-w="46,52,18,17,17">
+ <thead><tr><th>Recurso</th><th>Propósito</th><th>Ambientes</th><th>Creado en</th><th>Último cambio</th></tr></thead>
+ <tbody>
+  <tr><td><code>cpe{env}ae1rdsnexhubgene001</code></td><td>Datos transaccionales. El usuario maestro se guarda en Secrets Manager de esta misma cuenta</td><td>Todos</td><td><code>0.2.3</code></td><td><code>0.2.3</code></td></tr>
+ </tbody>
+</table>
+<p class="note">Los usuarios creados a mano dentro del RDS (equipo de desarrollo y aplicación) se registran en el documento de compartidos, sección "Operaciones manuales".</p>
+<h2 data-id="inv-alm">Almacenamiento</h2>
+<h3>S3</h3>
+<table data-w="46,52,18,17,17">
+ <thead><tr><th>Recurso</th><th>Propósito</th><th>Ambientes</th><th>Creado en</th><th>Último cambio</th></tr></thead>
+ <tbody>
+  <tr><td><code>cpe{env}ae1as3nexhubgene001</code></td><td>Reportes exportados. El módulo crea además el bucket de logs <code>cpe{env}ae1as3nexhublogg001</code> y la llave <code>cpe{env}ae1as3nexhubgene001-kms01</code></td><td>Todos</td><td><code>0.2.3</code></td><td><code>0.2.3</code></td></tr>
+  <tr><td><code>cped3ae1as3nexhubgene002</code></td><td>Archivos de prueba para QA</td><td>Solo DEV</td><td><code>0.2.3</code></td><td><code>0.2.3</code></td></tr>
+ </tbody>
+</table>
+<h2 data-id="inv-int">Integración de aplicaciones</h2>
+<h3>SQS</h3>
+<table data-w="46,52,18,17,17">
+ <thead><tr><th>Recurso</th><th>Propósito</th><th>Ambientes</th><th>Creado en</th><th>Último cambio</th></tr></thead>
+ <tbody>
+  <tr><td><code>cpe{env}ae1sqsnexhubgene001</code></td><td>Cola de eventos de pagos</td><td>Todos</td><td><code>0.2.3</code></td><td><code>0.2.3</code></td></tr>
+ </tbody>
+</table>
+<h2 data-id="inv-seg">Seguridad, identidad y conformidad</h2>
+<h3>Rol IAM</h3>
+<p class="note" data-kwn>Roles que asumen los roles IRSA de la cuenta EKS. Si el nombre cambia entre ambientes de forma irregular, la fila usa un nombre lógico y debajo se indican los nombres reales.</p>
+<table data-w="46,52,18,17,17">
+ <thead><tr><th>Recurso</th><th>Propósito</th><th>Ambientes</th><th>Creado en</th><th>Último cambio</th></tr></thead>
+ <tbody>
+  <tr><td><code>nexhub-neg-dynamodb-wkl-{amb}-role</code></td><td>Acceso a DynamoDB desde los microservicios de negocio</td><td>Todos</td><td><code>0.2.3</code></td><td><code>0.2.3</code></td></tr>
+  <tr><td>Rol de lectura de reportes</td><td>Lectura de S3 desde los microservicios técnicos</td><td>Todos</td><td><code>0.2.3</code></td><td><code>0.2.3</code></td></tr>
+ </tbody>
+</table>
+<p class="note">Nombres reales del rol de lectura de reportes: DEV <code>nexhub-tec-s3-dev-role</code> · PRE <code>nexhub_tec_s3_pre_role</code> · PRO <code>nexhub-tec-reports-pro</code>.</p>
+<h3>KMS</h3>
+<table data-w="46,52,18,17,17">
+ <thead><tr><th>Recurso</th><th>Propósito</th><th>Ambientes</th><th>Creado en</th><th>Último cambio</th></tr></thead>
+ <tbody>
+  <tr><td><code>cpe{env}ae1kmsnexhubgene001</code></td><td>Cifrado de datos de la aplicación</td><td>Todos</td><td><code>0.2.3</code></td><td><code>0.2.3</code></td></tr>
+ </tbody>
+</table>
+
+<h1 data-id="diferencias">Diferencias por ambiente</h1>
+<p data-kwn>La configuración completa de cada ambiente está en el repositorio: <span class="lnk">dev.tfvars</span> · <span class="lnk">pre.tfvars</span> · <span class="lnk">pro.tfvars</span>. Esta sección resume solo el dimensionamiento que cambia entre ambientes.</p>
+<table data-w="48,34,34,34">
+ <thead><tr><th>Recurso</th><th>DEV</th><th>PRE</th><th>PRO</th></tr></thead>
+ <tbody>
+  <tr><td><code>cpe{env}ae1rdsnexhubgene001</code></td><td>db.t3.medium, 1 instancia</td><td>db.t3.medium, 1 instancia</td><td>db.r6g.large, Multi-AZ</td></tr>
+  <tr><td><code>cpe{env}ae1ddbnexhubgene001</code></td><td>Bajo demanda</td><td>Bajo demanda</td><td>Aprovisionada</td></tr>
+  <tr><td><code>cpe{env}ae1sqsnexhubgene001</code></td><td>Retención 1 día</td><td>Retención 4 días</td><td>Retención 4 días</td></tr>
+ </tbody>
+</table>
+
+<h1 data-id="historial">Historial de entregas</h1>
+<p data-kwn>Una entrada por tag de entrega, de la más reciente a la más antigua.</p>
+<h2 data-id="entrega-0-2-3">0.2.3 · 18/11/2026 · Punto de partida</h2>
+<p data-kwn><span class="lnk"><code>0.2.3</code></span> · Arquitectura de referencia: v1 · Tags anteriores incluidos: <code>0.0.1</code> a <code>0.2.2</code> (incluidos sus RC)</p>
+<p>Primera versión de este documento. Registra el estado del repositorio en la única entrega desplegada a la fecha en los tres ambientes. Las entregas anteriores no se detallan.</p>
+<h3>Recursos existentes al punto de partida</h3>
+<table data-w="46,26,52,26">
+ <thead><tr><th>Recurso</th><th>Tipo</th><th>Detalle</th><th>Ticket</th></tr></thead>
+ <tbody>
+  <tr><td><code>cpe{env}ae1ddbnexhubgene001</code></td><td>DynamoDB</td><td>Perfil de usuarios</td><td>Punto de partida</td></tr>
+  <tr><td><code>cpe{env}ae1ddbnexhubgene002</code></td><td>DynamoDB</td><td>Sesiones activas</td><td>Punto de partida</td></tr>
+  <tr><td><code>cpe{env}ae1rdsnexhubgene001</code></td><td>RDS PostgreSQL</td><td>Datos transaccionales</td><td>Punto de partida</td></tr>
+  <tr><td><code>cpe{env}ae1as3nexhubgene001</code></td><td>S3</td><td>Reportes exportados</td><td>Punto de partida</td></tr>
+  <tr><td><code>cped3ae1as3nexhubgene002</code></td><td>S3</td><td>Archivos de prueba para QA, solo DEV</td><td>Punto de partida</td></tr>
+  <tr><td><code>cpe{env}ae1sqsnexhubgene001</code></td><td>SQS</td><td>Cola de eventos de pagos</td><td>Punto de partida</td></tr>
+  <tr><td><code>nexhub-neg-dynamodb-wkl-{amb}-role</code></td><td>Rol IAM</td><td>Acceso a DynamoDB</td><td>Punto de partida</td></tr>
+  <tr><td>Rol de lectura de reportes</td><td>Rol IAM</td><td>Lectura de <code>cpe{env}ae1as3nexhubgene001</code></td><td>Punto de partida</td></tr>
+  <tr><td><code>cpe{env}ae1kmsnexhubgene001</code></td><td>KMS</td><td>Cifrado de datos</td><td>Punto de partida</td></tr>
+ </tbody>
+</table>
+<div class="callout"><p><b>Modelo de una entrega futura.</b> A partir de la siguiente entrega, cada entrada lleva las tablas Recursos creados, Recursos modificados y Recursos eliminados, como en el ejemplo siguiente. Este recuadro y el ejemplo no van en el documento real.</p></div>
+<h2 data-id="entrega-modelo">0.2.5 · [fecha]</h2>
+<p data-kwn><span class="lnk"><code>0.2.5</code></span> · Arquitectura de referencia: [versión] · Tags de trabajo incluidos: <code>0.2.4</code></p>
+<p>[Qué trajo la entrega y por qué.]</p>
+<h3>Recursos creados</h3>
+<table data-w="46,26,52,26">
+ <thead><tr><th>Recurso</th><th>Tipo</th><th>Detalle</th><th>Ticket</th></tr></thead>
+ <tbody>
+  <tr><td><code>cpe{env}ae1ddbnexhubgene003</code></td><td>DynamoDB</td><td>[Propósito]</td><td><code>[Ticket]</code></td></tr>
+ </tbody>
+</table>
+<h3>Recursos modificados</h3>
+<p>Ninguno.</p>
+<h3>Recursos eliminados</h3>
+<p>Ninguno.</p>
+
+</div><!-- /#src -->
+
+<script>
+(async function(){
+  try{ await document.fonts.ready; }catch(e){}
+  const MM = 96/25.4, CH = 247*MM, DOC='nexhub · Repositorio de la aplicación · 0.2.3';
+  const src = [...document.querySelectorAll('#src > *')];
+  const meas = document.getElementById('measure');
+
+  /* numeracion de titulos (en Word la hace la lista multinivel de Titulo 1 y Titulo 2) */
+  let n1=0,n2=0; const tocItems=[];
+  src.forEach(el=>{
+    if(el.tagName==='H1'){ n2=0; if(el.hasAttribute('data-anexo')){ el._num=''; } else { n1++; el._num=n1+'.'; } }
+    else if(el.tagName==='H2'){ n2++; el._num=String.fromCharCode(96+n2)+')'; }
+    if(el.dataset.id) el.id=el.dataset.id;   /* identificador estable: los enlaces internos no dependen del numero */
+    if(el._num){ const s=document.createElement('span'); s.className='num'; s.textContent=el._num; el.prepend(s); }
+  });
+
+  document.querySelectorAll('#src .fq').forEach(e=>{ e.innerHTML=e.textContent.replace(/\./g,'.<wbr>'); });
+
+  /* anchos de columna */
+  src.filter(e=>e.tagName==='TABLE').forEach(t=>{
+    const w=t.dataset.w.split(',').map(Number), sum=w.reduce((a,b)=>a+b,0);
+    if(Math.abs(sum-150)>0.01) console.warn('Suma de columnas =',sum,'mm (debe ser 150):',t.tHead.textContent.trim());
+    const cg=document.createElement('colgroup');
+    w.forEach(x=>{const c=document.createElement('col'); c.style.width=x+'mm'; cg.appendChild(c);});
+    t.prepend(cg);
+  });
+
+  /* medicion */
+  function measure(el){
+    meas.innerHTML=''; const c=el.cloneNode(true); meas.appendChild(c);
+    const cs=getComputedStyle(c), r=c.getBoundingClientRect();
+    const o={el, h:r.height, mt:parseFloat(cs.marginTop), mb:parseFloat(cs.marginBottom),
+             kwn: el.matches('h1,h2,h3,[data-kwn]'), table: el.tagName==='TABLE'};
+    if(o.table){
+      o.hh=c.tHead.getBoundingClientRect().height;
+      o.rows=[...c.tBodies[0].rows].map((tr,i)=>({el:el.tBodies[0].rows[i], h:tr.getBoundingClientRect().height}));
+      o.total=o.hh+o.rows.reduce((a,r)=>a+r.h,0)+2;
+      o.keep=o.rows.length<=6 && o.total<CH*0.6;   /* tabla corta: no se parte entre hojas */
+    }
+    return o;
+  }
+  const blocks=src.map(measure);
+
+  /* paginacion */
+  const pages=[]; let used=0;
+  const newPage=()=>{ pages.push({items:[]}); used=0; };
+  newPage();
+  const cur=()=>pages[pages.length-1];
+
+  function place(b){
+    if(!b.table){
+      const first=used===0, top=first?0:b.mt;
+      cur().items.push({b, first});
+      used+=top+b.h+b.mb;
+      if(b.el.tagName==='H1'||b.el.tagName==='H2') tocItems.push({el:b.el, page:pages.length-1});
+      return;
+    }
+    let idx=0;
+    while(idx<b.rows.length){
+      const first=used===0, top=first?0:b.mt;
+      const avail=CH-used-top-b.hh-2;
+      if(b.keep && idx===0 && used>0 && top+b.total>CH-used){ newPage(); continue; }
+      let take=0,sum=0;
+      while(idx+take<b.rows.length && sum+b.rows[idx+take].h<=avail){ sum+=b.rows[idx+take].h; take++; }
+      if(take===0){ if(used===0) take=1, sum=b.rows[idx].h; else { newPage(); continue; } }
+      const last=idx+take>=b.rows.length;
+      cur().items.push({b, from:idx, to:idx+take, first, last});
+      used+=top+b.hh+sum+2+(last?b.mb:0);
+      idx+=take;
+      if(!last) newPage();
+    }
+  }
+
+  for(let i=0;i<blocks.length;i++){
+    let req=0, j=i, u=used;
+    for(;;){
+      const b=blocks[j], top=(u===0&&req===0)?0:b.mt;
+      if(b.table){ req+=top+(b.keep?b.total:b.hh+b.rows[0].h+2); break; }
+      req+=top+b.h+b.mb;
+      if(!b.kwn || j===blocks.length-1) break;
+      j++;
+    }
+    if(used>0 && used+req>CH) newPage();
+    for(let k=i;k<=j;k++) place(blocks[k]);
+    i=j;
+  }
+
+  /* render */
+  const root=document.getElementById('pages');
+
+  /* indice: se mide primero para saber cuantas hojas ocupa (puede ser mas de una) */
+  function tocEntry(t, pageNum){
+    const l2=t.el.tagName==='H2';
+    const txt=t.el._num ? t.el.textContent.replace(/^(\d+\.|[a-z]\))/,'') : t.el.textContent;
+    const d=document.createElement('div'); d.className='te'+(l2?' l2':'');
+    d.innerHTML='<span class="n">'+t.el._num+'</span><span class="x"></span><span class="d"></span><span class="p">'+pageNum+'</span>';
+    const a=document.createElement('a'); a.href='#'+t.el.id; a.textContent=txt; d.querySelector('.x').appendChild(a); d.addEventListener('click',e=>{if(e.target.tagName!=='A') a.click();});
+    return d;
+  }
+  const tocPages=[[]]; let tocUsed=0;
+  { meas.innerHTML=''; const tt=document.createElement('p'); tt.className='toc-t'; tt.textContent='Índice'; meas.appendChild(tt);
+    const cs=getComputedStyle(tt); tocUsed=tt.getBoundingClientRect().height+parseFloat(cs.marginBottom);
+    tocItems.forEach(t=>{
+      meas.innerHTML=''; const d=tocEntry(t,'99'); meas.appendChild(d);
+      const h=d.getBoundingClientRect().height+parseFloat(getComputedStyle(d).marginBottom);
+      if(tocUsed+h>CH){ tocPages.push([]); tocUsed=0; }
+      tocPages[tocPages.length-1].push(t); tocUsed+=h;
+    }); }
+  const nToc=tocPages.length;
+  const total=1+nToc+pages.length;
+  function mkPage(cls){
+    const p=document.createElement('section'); p.className='page '+(cls||'');
+    const c=document.createElement('div'); c.className='content'; p.appendChild(c); root.appendChild(p); return {p,c};
+  }
+  function foot(p,n){
+    const f=document.createElement('div'); f.className='foot';
+    f.innerHTML='<span>'+DOC+'</span><span>Página '+n+' de '+total+'</span>'; p.appendChild(f);
+  }
+
+  /* portada (hoja 1) */
+  const cv=mkPage('cover');
+  cv.p.insertAdjacentHTML('afterbegin','<div class="banner"></div>');
+  cv.c.innerHTML =
+    '<p class="c25">&nbsp;</p>'+
+    '<p class="org">Banco Santander — Infraestructura</p>'+
+    '<p class="t36">Repositorio de la aplicación</p>'+
+    '<div class="sp12"></div><div class="sp12"></div><div class="sp12"></div>'+
+    '<p class="fld"><b>Proyecto:</b> Nube</p>'+
+    '<p class="fld"><b>Aplicación:</b> nexhub</p>'+
+    '<p class="fld"><b>Tracking code:</b> NEXHUB</p>'+
+    '<p class="fld"><b>Repositorio:</b> cgs-infrapl-cpe-nexhub-resources-wl</p>'+
+    '<p class="fld"><b>Versión del documento:</b> 0.2.3</p>'+
+    '<p class="fld"><b>Responsable:</b> Jhans De La Cruz</p>'+
+    '<p class="fld"><b>Última actualización:</b> 22/11/2026</p>'+
+    '<p class="fld"><b>Clasificación:</b> USO INTERNO</p>';
+
+  /* indice (hojas 2 en adelante) */
+  tocPages.forEach((items,k)=>{
+    const tp=mkPage(); foot(tp.p,2+k);
+    if(k===0) tp.c.innerHTML='<p class="toc-t">Índice</p>';
+    items.forEach(t=>tp.c.appendChild(tocEntry(t, t.page+2+nToc)));
+  });
+
+  /* contenido */
+  pages.forEach((pg,i)=>{
+    const P=mkPage(); foot(P.p,i+2+nToc);
+    pg.items.forEach(it=>{
+      let node;
+      if(!it.b.table){ node=it.b.el.cloneNode(true); }
+      else{
+        const t=it.b.el; node=t.cloneNode(false);
+        node.appendChild(t.querySelector('colgroup').cloneNode(true));
+        node.appendChild(t.tHead.cloneNode(true));
+        const tb=document.createElement('tbody');
+        for(let k=it.from;k<it.to;k++) tb.appendChild(it.b.rows[k].el.cloneNode(true));
+        node.appendChild(tb);
+        if(!it.last) node.style.marginBottom='0';
+      }
+      if(it.first) node.style.marginTop='0';
+      P.c.appendChild(node);
+    });
+  });
+
+  /* controles */
+  document.getElementById('g').addEventListener('change',e=>document.body.classList.toggle('guides',e.target.checked));
+  document.getElementById('z').addEventListener('change',e=>{root.style.zoom=e.target.value;});
+  document.getElementById('src').remove(); meas.remove();
+  /* ids duplicados por la medicion: se conservan solo los de las hojas */
+  window.__done={pages:total};
+})();
+</script>
+</body>
+</html>

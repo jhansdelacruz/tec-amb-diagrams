@@ -1,0 +1,124 @@
+<h1 data-id="cluster-eks">Clúster EKS · cpeflux-repository</h1>
+<table data-w="20,90,40">
+ <thead><tr><th>Ambiente</th><th>Repositorio</th><th>Cuenta</th></tr></thead>
+ <tbody>
+  <tr><td>DEV</td><td><span class="lnk">cgs-infrapl-ekscpedevconfig</span></td><td>885268411452</td></tr>
+  <tr><td>PRE</td><td><span class="lnk">cgs-infrapl-ekscpepreconfig</span></td><td>458284369113</td></tr>
+  <tr><td>PRO</td><td><span class="lnk">cgs-infrapl-ekscpeproconfig</span></td><td>203171087866</td></tr>
+ </tbody>
+</table>
+<p>Recursos dentro del clúster, en cpeflux-repository, agrupados por space y dentro de cada space por tipo de recurso. Flux no tiene tags; la versión vigente (commit y fecha) está en la sección 2.</p>
+<p class="note">Solo se registra lo que gestiona infraestructura: service accounts, External Secrets, ingress, network policies, el controlador NGINX y el acceso al dashboard. Los ConfigMaps y despliegues de la aplicación los gestiona el equipo de desarrollo y no se documentan aquí.</p>
+<h2 data-id="flux-archivos">Archivos de nexhub en el repositorio</h2>
+<p class="note" data-kwn>Ruta base en cada ambiente: <code>infrastructure/{amb}/us-east-1/cgs-infrapl-ekscpe{amb}config/</code>. Para ver un archivo tal como estaba en esta versión del documento, abre el commit de ese ambiente en la sección 2 y navega a la ruta.</p>
+<table data-w="56,94">
+ <thead><tr><th>Contenido</th><th>Archivo</th></tr></thead>
+ <tbody>
+  <tr><td>Spaces</td><td><code>namespaces/cpe-nexhub.yaml</code></td></tr>
+  <tr><td>Service accounts de aplicación</td><td><code>service-accounts/sa-cpe-nexhub-{amb}.yaml</code></td></tr>
+  <tr><td>External Secrets (con su service account y SecretStore)</td><td><code>secrets/externalsecrets-nexhub.yaml</code></td></tr>
+  <tr><td>Controlador NGINX</td><td><code>nginx/nginx-nexhub.yaml</code></td></tr>
+  <tr><td>Ingress de todos los spaces</td><td><code>nginx/ingress-nexhub.yaml</code></td></tr>
+  <tr><td>Network policies (uno por space)</td><td><code>network-policy/cpe-nexhub-{space}-{amb}.yaml</code></td></tr>
+  <tr><td>Acceso al dashboard</td><td><code>kubedb/kubedb-nexhub.yaml</code></td></tr>
+ </tbody>
+</table>
+<h2 data-id="flux-spaces">Spaces de la aplicación</h2>
+<p class="note" data-kwn>Archivo: <code>namespaces/cpe-nexhub.yaml</code></p>
+<table data-w="44,40,18,18,18,12">
+ <thead><tr><th>Recurso</th><th>Propósito</th><th>DEV</th><th>PRE</th><th>PRO</th><th>Nota</th></tr></thead>
+ <tbody>
+  <tr><td><code>cpe-nexhub-ingres-{amb}</code></td><td>Controlador de ingress (NGINX) de la aplicación</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td></td></tr>
+  <tr><td><code>cpe-nexhub-neg-{amb}</code></td><td>Microservicios de negocio</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td></td></tr>
+  <tr><td><code>cpe-nexhub-tec-{amb}</code></td><td>Microservicios técnicos</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td></td></tr>
+ </tbody>
+</table>
+<h2 data-id="flux-dashboard">Acceso al dashboard de Kubernetes</h2>
+<p class="note" data-kwn>Archivo: <code>kubedb/kubedb-nexhub.yaml</code></p>
+<table data-w="26,34,18,18,20,34">
+ <thead><tr><th>Recurso</th><th>Propósito</th><th>DEV</th><th>PRE</th><th>PRO</th><th>Nota</th></tr></thead>
+ <tbody>
+  <tr><td><code>nexhub-kubedb-sa</code></td><td>Acceso al dashboard en los tres spaces de nexhub. Sus permisos cambian por ambiente</td><td>Lectura</td><td>Lectura</td><td>Solo observabilidad</td><td class="n">Por regularizar: en DEV y PRE el permiso incluye leer secrets. El token se entrega a personas: ver Operaciones manuales</td></tr>
+ </tbody>
+</table>
+<h2 data-id="flux-ingress">Ingress</h2>
+<p class="note" data-kwn>Archivo: <code>nginx/ingress-nexhub.yaml</code>. Un mismo archivo define los ingress de los spaces neg y tec. Para verlo tal como está en esta versión, abre el commit de cpeflux-repository de ese ambiente en la sección 2.</p>
+<table data-w="16,100,34">
+ <thead><tr><th>Ambiente</th><th>Ingress</th><th>Último cambio</th></tr></thead>
+ <tbody>
+  <tr><td>DEV</td><td><code>cpe-nexhub-neg-dev-ingress</code><br><code>cpe-nexhub-tec-dev-ingress</code></td><td>17/11/2026<br><code>RITM0044987</code></td></tr>
+  <tr><td>PRE</td><td><code>cpe-nexhub-neg-pre-ingress</code><br><code>cpe-nexhub-tec-pre-ingress</code></td><td>18/11/2026<br><code>RITM0045002</code></td></tr>
+  <tr><td>PRO</td><td><code>cpe-nexhub-neg-pro-ingress</code><br><code>cpe-nexhub-tec-pro-ingress</code></td><td>01/10/2026<br><code>RITM0043500</code></td></tr>
+ </tbody>
+</table>
+<h2 data-id="flux-ingres">Space: cpe-nexhub-ingres-{amb}</h2>
+<h3>Controlador NGINX</h3>
+<p class="note" data-kwn>Archivo: <code>nginx/nginx-nexhub.yaml</code></p>
+<table data-w="32,46,15,15,15,27">
+ <thead><tr><th>Recurso</th><th>Propósito</th><th>DEV</th><th>PRE</th><th>PRO</th><th>Nota</th></tr></thead>
+ <tbody>
+  <tr><td><code>nginx-ingress-nginx-controller-&lt;tracking code&gt;</code></td><td>Controlador de ingress de nexhub. Crea el NLB interno al que llega el VPC Link (puertos 80 y 443) y la IngressClass que usan los ingress de neg y tec</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="n">Por regularizar: también expone el puerto 7206 hacia Control-M de otro proyecto</td></tr>
+ </tbody>
+</table>
+<h3>Network policies</h3>
+<p class="note" data-kwn>Archivo: <code>network-policy/cpe-nexhub-ingres-{amb}.yaml</code> · Detalle de reglas en el <a class="int" href="#anexo-ingres">anexo A</a>.</p>
+<table data-w="40,24,24,24,38">
+ <thead><tr><th>Space</th><th>DEV</th><th>PRE</th><th>PRO</th><th>Nota</th></tr></thead>
+ <tbody>
+  <tr><td><code>cpe-nexhub-ingres-{amb}</code></td><td>2 de 2 aplicadas</td><td>2 de 2 aplicadas</td><td>2 de 2 aplicadas</td><td></td></tr>
+ </tbody>
+</table>
+<h2 data-id="flux-neg">Space: cpe-nexhub-neg-{amb}</h2>
+<h3>Service accounts</h3>
+<p class="note" data-kwn>Archivo: <code>service-accounts/sa-cpe-nexhub-{amb}.yaml</code> (la service account de External Secrets sale de <code>secrets/externalsecrets-nexhub.yaml</code>)</p>
+<table data-w="36,34,18,18,18,26">
+ <thead><tr><th>Recurso</th><th>Rol IRSA</th><th>DEV</th><th>PRE</th><th>PRO</th><th>Nota</th></tr></thead>
+ <tbody>
+  <tr><td><code>nexhub-neg-dynamodb-{amb}-sa</code></td><td><code>nexhub-neg-dynamodb-{amb}-role</code></td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td></td></tr>
+  <tr><td><code>{amb}-cpe-cpe-nexhub-neg-{amb}</code></td><td><code>external-secrets-nexhub</code></td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="n">Nombre heredado; usado por External Secrets</td></tr>
+  <tr><td><code>nexhub-neg-legacy-{amb}-sa</code></td><td><code>nexhub-neg-legacy-{amb}-role</code></td><td class="sin">Sin uso</td><td class="sin">Sin uso</td><td class="noex">No existe</td><td class="n">Candidato a eliminar</td></tr>
+ </tbody>
+</table>
+<h3>External Secrets</h3>
+<p class="note" data-kwn>Archivo: <code>secrets/externalsecrets-nexhub.yaml</code>. Un solo ExternalSecret por space, que junta los secretos de Secrets Manager en un único Secret de Kubernetes. Lo lee el SecretStore <code>external-secrets-store</code> del space, con la service account de External Secrets.</p>
+<table data-w="36,34,18,18,18,26">
+ <thead><tr><th>Recurso</th><th>Secretos que lee</th><th>DEV</th><th>PRE</th><th>PRO</th><th>Nota</th></tr></thead>
+ <tbody>
+  <tr><td><code>{amb}-publickey-nexhub</code></td><td><code>/{amb}/nexhub/gesintel</code><br><code>/{amb}/nexhub/postgresql</code></td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="n">Nombre heredado y ambiguo: agrupa todos los secretos del space. Sugerido al renombrar: <code>{amb}-secrets-nexhub</code></td></tr>
+ </tbody>
+</table>
+<h3>Network policies</h3>
+<p class="note" data-kwn>Archivo: <code>network-policy/cpe-nexhub-neg-{amb}.yaml</code> · Detalle de reglas en el <a class="int" href="#anexo-neg">anexo A</a>.</p>
+<table data-w="40,24,24,24,38">
+ <thead><tr><th>Space</th><th>DEV</th><th>PRE</th><th>PRO</th><th>Nota</th></tr></thead>
+ <tbody>
+  <tr><td><code>cpe-nexhub-neg-{amb}</code></td><td class="pend">6 de 7 aplicadas</td><td>7 de 7 aplicadas</td><td>7 de 7 aplicadas</td><td class="n">Falta <code>allow-egress-to-project-resources</code> en DEV</td></tr>
+ </tbody>
+</table>
+<h2 data-id="flux-tec">Space: cpe-nexhub-tec-{amb}</h2>
+<h3>Service accounts</h3>
+<p class="note" data-kwn>Archivo: <code>service-accounts/sa-cpe-nexhub-{amb}.yaml</code> (la service account de External Secrets sale de <code>secrets/externalsecrets-nexhub.yaml</code>)</p>
+<table data-w="36,34,18,18,18,26">
+ <thead><tr><th>Recurso</th><th>Rol IRSA</th><th>DEV</th><th>PRE</th><th>PRO</th><th>Nota</th></tr></thead>
+ <tbody>
+  <tr><td><code>nexhub-tec-s3-{amb}-sa</code></td><td><code>nexhub-tec-services-{amb}-role</code></td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="n">Nombre de la SA no homologado con su rol</td></tr>
+  <tr><td><code>{amb}-cpe-cpe-nexhub-tec-{amb}</code></td><td><code>external-secrets-nexhub</code></td><td class="uso">En uso</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="n">Nombre heredado; usado por External Secrets</td></tr>
+  <tr><td><code>nexhub-tec-batch-{amb}-sa</code></td><td><code>nexhub-tec-batch-{amb}-role</code></td><td class="pend">Pendiente</td><td class="uso">En uso</td><td class="noex">No existe</td><td class="n">Homologar en DEV junto con su rol; en PRO no se requiere</td></tr>
+ </tbody>
+</table>
+<h3>External Secrets</h3>
+<p class="note" data-kwn>Archivo: <code>secrets/externalsecrets-nexhub.yaml</code></p>
+<table data-w="36,34,18,18,18,26">
+ <thead><tr><th>Recurso</th><th>Secretos que lee</th><th>DEV</th><th>PRE</th><th>PRO</th><th>Nota</th></tr></thead>
+ <tbody>
+  <tr><td><code>{amb}-publickey-nexhub</code></td><td><code>/{amb}/nexhub/</code> postgresql, celmedia, sky, facephi, contactanos, modelica, qurable, lambda</td><td class="uso">En uso</td><td class="uso">En uso</td><td class="pend">Pendiente</td><td class="n">Nombre heredado y ambiguo (ver space neg). En PRO falta <code>/pro/nexhub/celmedia</code></td></tr>
+ </tbody>
+</table>
+<h3>Network policies</h3>
+<p class="note" data-kwn>Archivo: <code>network-policy/cpe-nexhub-tec-{amb}.yaml</code> · Detalle de reglas en el <a class="int" href="#anexo-tec">anexo A</a>.</p>
+<table data-w="40,24,24,24,38">
+ <thead><tr><th>Space</th><th>DEV</th><th>PRE</th><th>PRO</th><th>Nota</th></tr></thead>
+ <tbody>
+  <tr><td><code>cpe-nexhub-tec-{amb}</code></td><td>8 de 8 aplicadas</td><td>8 de 8 aplicadas</td><td>8 de 8 aplicadas</td><td></td></tr>
+ </tbody>
+</table>

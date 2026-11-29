@@ -1,0 +1,16 @@
+<h1 data-id="flujo-trafico">Flujo de tráfico</h1>
+<p data-kwn>Recorrido de una petición desde el cliente hasta los microservicios, y salidas de los microservicios hacia servicios externos y de AWS.</p>
+<div class="diag" style="height:110mm"><p class="dt">[Diagrama de flujo de tráfico]</p>
+ <p class="ds"><b>Entrada:</b> WAF corporativo → WAF de AWS → dominio → API Gateway (Cognito y Lambda authorizer) → VPC Link → NLB → NGINX (<code>cpe-nexhub-ingres-{amb}</code>) → ingress → <code>cpe-nexhub-neg-{amb}</code> y <code>cpe-nexhub-tec-{amb}</code>.</p>
+ <p class="ds"><b>Salida:</b> proxy corporativo para APIs externas (no todos los microservicios lo usan); VPC endpoint tipo Gateway para S3 y DynamoDB; Route 53 hacia VPC endpoints centralizados para otros servicios de AWS.</p>
+ <p class="ds">Línea continua: gestionado por infraestructura de la aplicación. Línea punteada: corporativo. Nota en el diagrama: en DEV la API es privada, el dominio es interno y no hay WAF.</p>
+</div>
+<table data-w="22,22,106">
+ <thead><tr><th>Ambiente</th><th>Tipo</th><th>FQDN</th></tr></thead>
+ <tbody>
+  <tr><td>DEV</td><td>Interno</td><td><code>apis-nexhub.sva.cloud.scf.dev.corp</code></td></tr>
+  <tr><td>PRE</td><td>Público</td><td><code>api-uat.santanderconsumer.com.pe</code></td></tr>
+  <tr><td>PRO</td><td>Público</td><td><code>api-apptarjetas.santanderconsumer.com.pe</code></td></tr>
+ </tbody>
+</table>
+

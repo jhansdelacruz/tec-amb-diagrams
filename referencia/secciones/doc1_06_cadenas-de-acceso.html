@@ -1,0 +1,22 @@
+<h1 data-id="cadenas-acceso">Cadenas de acceso</h1>
+<p data-kwn>Qué rol asume cada rol IRSA en otras cuentas y a qué recursos llega. La service account que usa cada rol IRSA está en el documento de compartidos.</p>
+<div class="diag" style="height:100mm"><p class="dt">[Diagrama de cadenas de acceso]</p>
+ <p class="ds"><code>nexhub-neg-dynamodb-{amb}-role</code> (EKS, <code>cpe-nexhub-neg-{amb}</code>) —asume→ <code>nexhub-neg-dynamodb-wkl-{amb}-role</code> (Workload) —lectura/escritura→ DynamoDB <code>gene001</code>, <code>gene002</code>; —descifrar→ KMS <code>cpe{env}ae1kmsnexhubgene001</code>.</p>
+ <p class="ds"><code>nexhub-tec-services-{amb}-role</code> (EKS, <code>cpe-nexhub-tec-{amb}</code>) —asume→ Rol de lectura de reportes (Workload) —lectura→ S3 <code>cpe{env}ae1as3nexhubgene001</code>.</p>
+ <p class="ds">Etiquetas de las flechas: asume, lectura, escritura, lectura/escritura, descifrar, invocar. Los roles sin uso no se dibujan.</p>
+</div>
+<p class="lbl" data-kwn>Leyenda del diagrama</p>
+<table data-w="42,36,36,36">
+ <thead><tr><th>Nombre lógico</th><th>DEV</th><th>PRE</th><th>PRO</th></tr></thead>
+ <tbody>
+  <tr><td>Rol de lectura de reportes</td><td><code>nexhub-tec-s3-dev-role</code></td><td><code>nexhub_tec_s3_pre_role</code></td><td><code>nexhub-tec-reports-pro</code></td></tr>
+ </tbody>
+</table>
+<table data-w="24,18,18,18,72">
+ <thead><tr><th>Marcador</th><th>DEV</th><th>PRE</th><th>PRO</th><th>Se usa en</th></tr></thead>
+ <tbody>
+  <tr><td><code>{env}</code></td><td>d3</td><td>i3</td><td>p3</td><td>Recursos con convención V-003</td></tr>
+  <tr><td><code>{amb}</code></td><td>dev</td><td>pre</td><td>pro</td><td>Namespaces, roles y otros nombres con el ambiente en palabras</td></tr>
+ </tbody>
+</table>
+

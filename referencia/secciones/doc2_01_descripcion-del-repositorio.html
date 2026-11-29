@@ -1,0 +1,22 @@
+<h1 data-id="descripcion">Descripción del repositorio</h1>
+<p>Repositorio Terraform que aprovisiona la infraestructura propia de la aplicación nexhub. Despliega únicamente en la cuenta Workload de cada ambiente; el mismo tag se promueve de DEV a PRE y a PRO.</p>
+<p data-kwn>Cada versión de este documento corresponde a un tag de entrega, es decir, un tag que llegó a PRE.</p>
+<table data-w="20,26,70,34">
+ <thead><tr><th>Ambiente</th><th>Cuenta</th><th>Alias</th><th>Número</th></tr></thead>
+ <tbody>
+  <tr><td>DEV</td><td>Workload</td><td><code>scf01-dev-glob-acc-cpe-cpedev</code></td><td><code>511194960745</code></td></tr>
+  <tr><td>PRE</td><td>Workload</td><td><code>scf01-pre-glob-acc-cpe-cpepre</code></td><td><code>266676570863</code></td></tr>
+  <tr><td>PRO</td><td>Workload</td><td><code>scf01-pro-glob-acc-cpe-cpepro</code></td><td><code>348281600354</code></td></tr>
+ </tbody>
+</table>
+<p>Los recursos que la aplicación necesita en otras cuentas (EKS, Data) se crean en los repositorios compartidos y se documentan en el documento de compartidos. El tag desplegado en cada ambiente se consulta en el documento general.</p>
+<p class="lbl" data-kwn>Marcadores de ambiente en los nombres</p>
+<table data-w="24,18,18,18,72">
+ <thead><tr><th>Marcador</th><th>DEV</th><th>PRE</th><th>PRO</th><th>Se usa en</th></tr></thead>
+ <tbody>
+  <tr><td><code>{env}</code></td><td>d3</td><td>i3</td><td>p3</td><td>Recursos con convención V-003</td></tr>
+  <tr><td><code>{amb}</code></td><td>dev</td><td>pre</td><td>pro</td><td>Roles y otros nombres con el ambiente en palabras</td></tr>
+ </tbody>
+</table>
+<p class="note">Si un nombre cambia entre ambientes de otra forma, la fila usa un nombre lógico y debajo se indican los nombres reales.</p>
+

@@ -1,0 +1,67 @@
+# Indice de referencia/secciones/
+
+Generado por herramientas/dividir_referencia.py. No editar a mano.
+
+- `acuerdos_00_cabecera.md` | Acuerdos | 365 bytes
+  - h1 Acuerdos: documentación de infraestructura por aplicación
+- `acuerdos_01_1-contexto.md` | Acuerdos | 796 bytes
+  - h2 1. Contexto
+- `acuerdos_02_2-repositorios.md` | Acuerdos | 2020 bytes
+  - h2 2. Repositorios; h3 Cómo se generan los tags (todos los repositorios Terraform)
+- `acuerdos_03_3-los-tres-documentos-por-aplicacion.md` | Acuerdos | 22630 bytes
+  - h2 3. Los tres documentos por aplicación; h3 Documento 1: General; h3 Documento 2: Repositorio de la aplicación; h3 Documento 3: Compartidos y manuales
+- `acuerdos_04_4-directorios-y-versiones-guardadas.md` | Acuerdos | 6140 bytes
+  - h2 4. Directorios y versiones guardadas
+- `acuerdos_05_5-reglas-generales.md` | Acuerdos | 838 bytes
+  - h2 5. Reglas generales
+- `acuerdos_06_6-convencion-de-nombres.md` | Acuerdos | 3622 bytes
+  - h2 6. Convención de nombres; h3 V-003 (recursos AWS en general); h3 CV-004 (recursos asociados); h3 Recursos que no siguen V-003; h3 Marcadores en los documentos
+- `acuerdos_07_7-versiones-de-los-documentos.md` | Acuerdos | 991 bytes
+  - h2 7. Versiones de los documentos
+- `acuerdos_08_8-flujo-de-actualizacion.md` | Acuerdos | 957 bytes
+  - h2 8. Flujo de actualización
+- `acuerdos_09_9-datos-actuales-de-nexhub-version-20261.md` | Acuerdos | 3335 bytes
+  - h2 9. Datos actuales de nexhub (versión 20261122-v01)
+- `acuerdos_10_10-como-usar-este-archivo-y-los-ejemplos.md` | Acuerdos | 793 bytes
+  - h2 10. Cómo usar este archivo y los ejemplos
+- `comun_estilos.css` | Comun | 7540 bytes
+- `comun_paginador.js` | Comun | 7576 bytes
+- `comun_diferencias.md` | Comun | 2292 bytes
+- `doc1_01_descripcion-de-la-aplicacion.html` | Documento 1 (general) | 355 bytes
+  - h1 Descripción de la aplicación
+- `doc1_02_documentos-y-versiones.html` | Documento 1 (general) | 1300 bytes
+  - h1 Documentos y versiones; h2 Tag desplegado del repositorio de la aplicación
+- `doc1_03_arquitectura-del-arquitecto.html` | Documento 1 (general) | 375 bytes
+  - h1 Arquitectura del arquitecto
+- `doc1_04_cuentas.html` | Documento 1 (general) | 932 bytes
+  - h1 Cuentas
+- `doc1_05_flujo-de-trafico.html` | Documento 1 (general) | 1427 bytes
+  - h1 Flujo de tráfico
+- `doc1_06_cadenas-de-acceso.html` | Documento 1 (general) | 1769 bytes
+  - h1 Cadenas de acceso
+- `doc1_07_pendientes.html` | Documento 1 (general) | 685 bytes
+  - h1 Pendientes
+- `doc2_01_descripcion-del-repositorio.html` | Documento 2 (repositorio) | 1752 bytes
+  - h1 Descripción del repositorio
+- `doc2_02_arquitectura-del-repositorio.html` | Documento 2 (repositorio) | 622 bytes
+  - h1 Arquitectura del repositorio
+- `doc2_03_inventario-actual.html` | Documento 2 (repositorio) | 4778 bytes
+  - h1 Inventario actual; h2 Base de datos; h3 DynamoDB; h3 RDS PostgreSQL; h2 Almacenamiento; h3 S3; h2 Integración de aplicaciones; h3 SQS; h2 Seguridad, identidad y conformidad; h3 Rol IAM; h3 KMS
+- `doc2_04_diferencias-por-ambiente.html` | Documento 2 (repositorio) | 892 bytes
+  - h1 Diferencias por ambiente
+- `doc2_05_historial-de-entregas.html` | Documento 2 (repositorio) | 2907 bytes
+  - h1 Historial de entregas; h2 0.2.3 · 18/11/2026 · Punto de partida; h3 Recursos existentes al punto de partida; h2 0.2.5 · [fecha]; h3 Recursos creados; h3 Recursos modificados; h3 Recursos eliminados
+- `doc3_01_introduccion.html` | Documento 3 (compartidos) | 3457 bytes
+  - h1 Introducción
+- `doc3_02_versiones-de-los-repositorios-compartido.html` | Documento 3 (compartidos) | 1510 bytes
+  - h1 Versiones de los repositorios compartidos
+- `doc3_03_cuenta-eks-cpeeks-repository.html` | Documento 3 (compartidos) | 8943 bytes
+  - h1 Cuenta EKS · cpeeks-repository; h2 Seguridad, identidad y conformidad; h3 Rol IAM (IRSA); h3 Rol IAM de servicio; h3 Secrets Manager; h3 Cognito; h3 Certificado ACM; h2 Cómputo; h3 Lambda; h2 Redes y entrega de contenido; h3 API Gateway; h3 VPC Link; h3 Dominio personalizado
+- `doc3_04_cluster-eks-cpeflux-repository.html` | Documento 3 (compartidos) | 10777 bytes
+  - h1 Clúster EKS · cpeflux-repository; h2 Archivos de nexhub en el repositorio; h2 Spaces de la aplicación; h2 Acceso al dashboard de Kubernetes; h2 Ingress; h2 Space: cpe-nexhub-ingres-{amb}; h3 Controlador NGINX; h3 Network policies; h2 Space: cpe-nexhub-neg-{amb}; h3 Service accounts; h3 External Secrets; h3 Network policies; h2 Space: cpe-nexhub-tec-{amb}; h3 Service accounts; h3 External Secrets; h3 Network policies
+- `doc3_05_cuenta-workload-cpewkl-repository.html` | Documento 3 (compartidos) | 826 bytes
+  - h1 Cuenta Workload · cpewkl-repository
+- `doc3_06_operaciones-manuales-sysops-manuales.html` | Documento 3 (compartidos) | 5986 bytes
+  - h1 Operaciones manuales · sysops-manuales; h2 Scripts y cargas manuales; h2 Usuarios de base de datos; h2 Otras credenciales que administro; h2 Entregas de credenciales; h2 Registro de secretos recibidos
+- `doc3_07_anexo-a-network-policies.html` | Documento 3 (compartidos) | 7060 bytes
+  - h1 Anexo A. Network policies; h2 Grupos de valores; h2 Reglas base de los spaces de aplicación; h2 Reglas propias de cpe-nexhub-ingres-{amb}; h2 Reglas propias de cpe-nexhub-neg-{amb}; h2 Reglas propias de cpe-nexhub-tec-{amb}

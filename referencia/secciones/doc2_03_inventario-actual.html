@@ -1,0 +1,67 @@
+<h1 data-id="inventario">Inventario actual</h1>
+<p>Recursos que existen en el repositorio en el tag <code>0.2.3</code>. Como <code>0.2.3</code> es el punto de partida de este documento, todos los recursos existentes figuran como creados en <code>0.2.3</code>; a partir de la siguiente entrega, cada columna refleja la entrega real.</p>
+<p class="lbl" data-kwn>Resumen</p>
+<table data-w="70,52,28">
+ <thead><tr><th>Grupo</th><th>Tipo</th><th>Cantidad</th></tr></thead>
+ <tbody>
+  <tr><td><a class="int" href="#inv-bd">Base de datos</a></td><td>DynamoDB</td><td>2</td></tr>
+  <tr><td><a class="int" href="#inv-bd">Base de datos</a></td><td>RDS PostgreSQL</td><td>1</td></tr>
+  <tr><td><a class="int" href="#inv-alm">Almacenamiento</a></td><td>S3</td><td>2</td></tr>
+  <tr><td><a class="int" href="#inv-int">Integración de aplicaciones</a></td><td>SQS</td><td>1</td></tr>
+  <tr><td><a class="int" href="#inv-seg">Seguridad, identidad y conformidad</a></td><td>Rol IAM</td><td>2</td></tr>
+  <tr><td><a class="int" href="#inv-seg">Seguridad, identidad y conformidad</a></td><td>KMS</td><td>1</td></tr>
+ </tbody>
+</table>
+<h2 data-id="inv-bd">Base de datos</h2>
+<h3>DynamoDB</h3>
+<table data-w="46,52,18,17,17">
+ <thead><tr><th>Recurso</th><th>Propósito</th><th>Ambientes</th><th>Creado en</th><th>Último cambio</th></tr></thead>
+ <tbody>
+  <tr><td><code>cpe{env}ae1ddbnexhubgene001</code></td><td>Perfil de usuarios</td><td>Todos</td><td><code>0.2.3</code></td><td><code>0.2.3</code></td></tr>
+  <tr><td><code>cpe{env}ae1ddbnexhubgene002</code></td><td>Sesiones activas</td><td>Todos</td><td><code>0.2.3</code></td><td><code>0.2.3</code></td></tr>
+ </tbody>
+</table>
+<h3>RDS PostgreSQL</h3>
+<table data-w="46,52,18,17,17">
+ <thead><tr><th>Recurso</th><th>Propósito</th><th>Ambientes</th><th>Creado en</th><th>Último cambio</th></tr></thead>
+ <tbody>
+  <tr><td><code>cpe{env}ae1rdsnexhubgene001</code></td><td>Datos transaccionales. El usuario maestro se guarda en Secrets Manager de esta misma cuenta</td><td>Todos</td><td><code>0.2.3</code></td><td><code>0.2.3</code></td></tr>
+ </tbody>
+</table>
+<p class="note">Los usuarios creados a mano dentro del RDS (equipo de desarrollo y aplicación) se registran en el documento de compartidos, sección "Operaciones manuales".</p>
+<h2 data-id="inv-alm">Almacenamiento</h2>
+<h3>S3</h3>
+<table data-w="46,52,18,17,17">
+ <thead><tr><th>Recurso</th><th>Propósito</th><th>Ambientes</th><th>Creado en</th><th>Último cambio</th></tr></thead>
+ <tbody>
+  <tr><td><code>cpe{env}ae1as3nexhubgene001</code></td><td>Reportes exportados. El módulo crea además el bucket de logs <code>cpe{env}ae1as3nexhublogg001</code> y la llave <code>cpe{env}ae1as3nexhubgene001-kms01</code></td><td>Todos</td><td><code>0.2.3</code></td><td><code>0.2.3</code></td></tr>
+  <tr><td><code>cped3ae1as3nexhubgene002</code></td><td>Archivos de prueba para QA</td><td>Solo DEV</td><td><code>0.2.3</code></td><td><code>0.2.3</code></td></tr>
+ </tbody>
+</table>
+<h2 data-id="inv-int">Integración de aplicaciones</h2>
+<h3>SQS</h3>
+<table data-w="46,52,18,17,17">
+ <thead><tr><th>Recurso</th><th>Propósito</th><th>Ambientes</th><th>Creado en</th><th>Último cambio</th></tr></thead>
+ <tbody>
+  <tr><td><code>cpe{env}ae1sqsnexhubgene001</code></td><td>Cola de eventos de pagos</td><td>Todos</td><td><code>0.2.3</code></td><td><code>0.2.3</code></td></tr>
+ </tbody>
+</table>
+<h2 data-id="inv-seg">Seguridad, identidad y conformidad</h2>
+<h3>Rol IAM</h3>
+<p class="note" data-kwn>Roles que asumen los roles IRSA de la cuenta EKS. Si el nombre cambia entre ambientes de forma irregular, la fila usa un nombre lógico y debajo se indican los nombres reales.</p>
+<table data-w="46,52,18,17,17">
+ <thead><tr><th>Recurso</th><th>Propósito</th><th>Ambientes</th><th>Creado en</th><th>Último cambio</th></tr></thead>
+ <tbody>
+  <tr><td><code>nexhub-neg-dynamodb-wkl-{amb}-role</code></td><td>Acceso a DynamoDB desde los microservicios de negocio</td><td>Todos</td><td><code>0.2.3</code></td><td><code>0.2.3</code></td></tr>
+  <tr><td>Rol de lectura de reportes</td><td>Lectura de S3 desde los microservicios técnicos</td><td>Todos</td><td><code>0.2.3</code></td><td><code>0.2.3</code></td></tr>
+ </tbody>
+</table>
+<p class="note">Nombres reales del rol de lectura de reportes: DEV <code>nexhub-tec-s3-dev-role</code> · PRE <code>nexhub_tec_s3_pre_role</code> · PRO <code>nexhub-tec-reports-pro</code>.</p>
+<h3>KMS</h3>
+<table data-w="46,52,18,17,17">
+ <thead><tr><th>Recurso</th><th>Propósito</th><th>Ambientes</th><th>Creado en</th><th>Último cambio</th></tr></thead>
+ <tbody>
+  <tr><td><code>cpe{env}ae1kmsnexhubgene001</code></td><td>Cifrado de datos de la aplicación</td><td>Todos</td><td><code>0.2.3</code></td><td><code>0.2.3</code></td></tr>
+ </tbody>
+</table>
+

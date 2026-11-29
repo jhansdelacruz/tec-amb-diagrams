@@ -1,0 +1,37 @@
+<h1 data-id="historial">Historial de entregas</h1>
+<p data-kwn>Una entrada por tag de entrega, de la más reciente a la más antigua.</p>
+<h2 data-id="entrega-0-2-3">0.2.3 · 18/11/2026 · Punto de partida</h2>
+<p data-kwn><span class="lnk"><code>0.2.3</code></span> · Arquitectura de referencia: v1 · Tags anteriores incluidos: <code>0.0.1</code> a <code>0.2.2</code> (incluidos sus RC)</p>
+<p>Primera versión de este documento. Registra el estado del repositorio en la única entrega desplegada a la fecha en los tres ambientes. Las entregas anteriores no se detallan.</p>
+<h3>Recursos existentes al punto de partida</h3>
+<table data-w="46,26,52,26">
+ <thead><tr><th>Recurso</th><th>Tipo</th><th>Detalle</th><th>Ticket</th></tr></thead>
+ <tbody>
+  <tr><td><code>cpe{env}ae1ddbnexhubgene001</code></td><td>DynamoDB</td><td>Perfil de usuarios</td><td>Punto de partida</td></tr>
+  <tr><td><code>cpe{env}ae1ddbnexhubgene002</code></td><td>DynamoDB</td><td>Sesiones activas</td><td>Punto de partida</td></tr>
+  <tr><td><code>cpe{env}ae1rdsnexhubgene001</code></td><td>RDS PostgreSQL</td><td>Datos transaccionales</td><td>Punto de partida</td></tr>
+  <tr><td><code>cpe{env}ae1as3nexhubgene001</code></td><td>S3</td><td>Reportes exportados</td><td>Punto de partida</td></tr>
+  <tr><td><code>cped3ae1as3nexhubgene002</code></td><td>S3</td><td>Archivos de prueba para QA, solo DEV</td><td>Punto de partida</td></tr>
+  <tr><td><code>cpe{env}ae1sqsnexhubgene001</code></td><td>SQS</td><td>Cola de eventos de pagos</td><td>Punto de partida</td></tr>
+  <tr><td><code>nexhub-neg-dynamodb-wkl-{amb}-role</code></td><td>Rol IAM</td><td>Acceso a DynamoDB</td><td>Punto de partida</td></tr>
+  <tr><td>Rol de lectura de reportes</td><td>Rol IAM</td><td>Lectura de <code>cpe{env}ae1as3nexhubgene001</code></td><td>Punto de partida</td></tr>
+  <tr><td><code>cpe{env}ae1kmsnexhubgene001</code></td><td>KMS</td><td>Cifrado de datos</td><td>Punto de partida</td></tr>
+ </tbody>
+</table>
+<div class="callout"><p><b>Modelo de una entrega futura.</b> A partir de la siguiente entrega, cada entrada lleva las tablas Recursos creados, Recursos modificados y Recursos eliminados, como en el ejemplo siguiente. Este recuadro y el ejemplo no van en el documento real.</p></div>
+<h2 data-id="entrega-modelo">0.2.5 · [fecha]</h2>
+<p data-kwn><span class="lnk"><code>0.2.5</code></span> · Arquitectura de referencia: [versión] · Tags de trabajo incluidos: <code>0.2.4</code></p>
+<p>[Qué trajo la entrega y por qué.]</p>
+<h3>Recursos creados</h3>
+<table data-w="46,26,52,26">
+ <thead><tr><th>Recurso</th><th>Tipo</th><th>Detalle</th><th>Ticket</th></tr></thead>
+ <tbody>
+  <tr><td><code>cpe{env}ae1ddbnexhubgene003</code></td><td>DynamoDB</td><td>[Propósito]</td><td><code>[Ticket]</code></td></tr>
+ </tbody>
+</table>
+<h3>Recursos modificados</h3>
+<p>Ninguno.</p>
+<h3>Recursos eliminados</h3>
+<p>Ninguno.</p>
+
+</div><!-- /#src -->
