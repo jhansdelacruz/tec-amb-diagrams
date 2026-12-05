@@ -23,6 +23,38 @@
     return t || "seccion";
   }
 
+  /* Expresion de busqueda de texto literal; null si no hay nada que buscar. */
+  function construirBusqueda(consulta, opciones) {
+    if (!consulta) return null;
+    const lit = String(consulta).replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&");
+    const letra = "[\\p{L}\\p{N}_]";
+    const fuente = opciones.palabra ? "(?<!" + letra + ")" + lit + "(?!" + letra + ")" : lit;
+    return new RegExp(fuente, "gu" + (opciones.mayus ? "" : "i"));
+  }
+
+  /* Tramos del texto que no se pueden reemplazar: marcas {{...}} y destinos de enlaces internos (#id). */
+  function tramosProtegidos(texto) {
+    const tramos = [];
+    const re = /\{\{[^}]*\}\}|\]\(#[^)]*\)/g;
+    let m;
+    while ((m = re.exec(texto))) tramos.push([m.index, m.index + m[0].length]);
+    return tramos;
+  }
+
+  /* [inicio, fin] de cada coincidencia que no toca un tramo protegido. */
+  function coincidenciasEn(texto, re) {
+    const protegidos = tramosProtegidos(texto);
+    const salida = [];
+    re.lastIndex = 0;
+    let m;
+    while ((m = re.exec(texto))) {
+      if (!m[0].length) { re.lastIndex++; continue; }
+      const i = m.index, f = i + m[0].length;
+      if (!protegidos.some(([a, b]) => i < b && f > a)) salida.push([i, f]);
+    }
+    return salida;
+  }
+
   class Modelo {
     constructor(nombre, doc) {
       this.nombre = nombre;
@@ -253,19 +285,119 @@
        se actualizan); desde la primera version guardada queda fijo. Devuelve el identificador. */
     confirmarTitulo(id, titulo) {
       let idFinal = id;
-      this.cambiar(() => {
-        const r = this.buscar(id);
-        r.sec.titulo = titulo;
-        if (!this.esFijo(id)) {
-          const nuevo = this.idUnico(slug(titulo), id, null, this.ancestrosDe(id));
-          if (nuevo !== id) {
-            r.sec.id = nuevo;
-            this.reescribirEnlaces(this.doc, id, nuevo);
-            idFinal = nuevo;
-          }
-        }
-      });
+      this.cambiar(() => { idFinal = this.fijarTitulo(id, titulo); });
       return idFinal;
+    }
+
+    /* Pone el titulo y ajusta el id como confirmarTitulo, pero sin abrir un cambio propio. */
+    fijarTitulo(id, titulo) {
+      const r = this.buscar(id);
+      r.sec.titulo = titulo;
+      if (this.esFijo(id)) return id;
+      const nuevo = this.idUnico(slug(titulo), id, null, this.ancestrosDe(id));
+      if (nuevo === id) return id;
+      r.sec.id = nuevo;
+      this.reescribirEnlaces(this.doc, id, nuevo);
+      return nuevo;
+    }
+
+    /* ---------- buscar y reemplazar ----------
+       Solo texto visible: titulos de seccion, textos de bloque, lineas de descripcion de imagen,
+       titulos de columna y celdas de texto o identificador. No se tocan ids, enlaces internos
+       (#id), marcas {{...}}, celdas de estado ni campos de estructura. */
+    camposTexto() {
+      const campos = [];
+      const agregar = (ref, sel, get, set) => campos.push({ ref: ref, sel: sel, get: get, set: set });
+      const recorrer = (lista) => lista.forEach((sec) => {
+        agregar("s:" + sec.id, { tipo: "seccion", id: sec.id }, () => sec.titulo, (v) => { this.fijarTitulo(sec.id, v); });
+        (sec.bloques || []).forEach((b) => {
+          const sid = sec.id, bid = b.id;
+          const blq = { tipo: "bloque", sid: sid, bid: bid }, ref = "b:" + sid + ":" + bid;
+          if (b.tipo === "tabla") return this.camposTabla(b, sid, agregar);
+          if (b.tipo === "imagen") {
+            if (typeof b.descripcion === "string") agregar(ref, blq, () => b.descripcion, (v) => { b.descripcion = v; });
+            else (b.descripcion || []).forEach((_, i) => agregar(ref, blq, () => b.descripcion[i], (v) => { b.descripcion[i] = v; }));
+          } else if (typeof b.texto === "string") agregar(ref, blq, () => b.texto, (v) => { b.texto = v; });
+        });
+        recorrer(sec.secciones || []);
+      });
+      recorrer(this.doc.secciones || []);
+      this.rotulosCampos(campos);
+      return campos;
+    }
+
+    camposTabla(t, sid, agregar) {
+      (t.columnas || []).forEach((c) => agregar("h:" + sid + ":" + t.id + ":" + c.id,
+        { tipo: "columna", sid: sid, bid: t.id, cid: c.id }, () => c.titulo || "", (v) => { c.titulo = v; }));
+      (t.filas || []).forEach((f) => (t.columnas || []).forEach((c) => {
+        const v = f.celdas ? f.celdas[c.id] : undefined;
+        if (v === undefined || v === null) return;
+        const tipo = (typeof v === "object" && v.tipo) || c.tipo;
+        if (tipo === "estado") return;
+        agregar("c:" + sid + ":" + t.id + ":" + f.id + ":" + c.id,
+          { tipo: "celda", sid: sid, bid: t.id, fid: f.id, cid: c.id },
+          () => { const x = f.celdas[c.id]; return typeof x === "object" ? (x.texto || "") : String(x); },
+          (nuevo) => { const x = f.celdas[c.id]; if (typeof x === "object") x.texto = nuevo; else f.celdas[c.id] = nuevo; });
+      }));
+    }
+
+    /* Texto corto de "donde esta" cada campo: la seccion que lo contiene. */
+    rotulosCampos(campos) {
+      const numeros = this.numeracion();
+      campos.forEach((c) => {
+        const id = c.sel.tipo === "seccion" ? c.sel.id : c.sel.sid;
+        const r = this.buscar(id);
+        const n = numeros[id] ? numeros[id] + " " : "";
+        const tipo = { seccion: "Título", bloque: "Texto", celda: "Celda", columna: "Encabezado" }[c.sel.tipo];
+        c.donde = tipo + " · " + n + (r ? r.sec.titulo : "");
+      });
+    }
+
+    /* Coincidencias de una busqueda, en el orden del documento.
+       opciones: { mayus: distinguir mayusculas, palabra: palabra completa } */
+    buscarTexto(consulta, opciones) {
+      const re = construirBusqueda(consulta, opciones || {});
+      if (!re) return [];
+      const salida = [];
+      const porRef = {};
+      this.camposTexto().forEach((campo, indice) => {
+        const texto = String(campo.get());
+        coincidenciasEn(texto, re).forEach(([inicio, fin]) => {
+          const n = porRef[campo.ref] = (porRef[campo.ref] === undefined ? 0 : porRef[campo.ref] + 1);
+          salida.push({ campo: indice, ref: campo.ref, sel: campo.sel, n: n, inicio: inicio, fin: fin,
+            texto: texto, donde: campo.donde,
+            antes: texto.slice(Math.max(0, inicio - 24), inicio), coincide: texto.slice(inicio, fin), despues: texto.slice(fin, fin + 24) });
+        });
+      });
+      return salida;
+    }
+
+    /* Reemplaza una coincidencia de buscarTexto. */
+    reemplazarUna(c, nuevo) {
+      return this.cambiar(() => {
+        const campo = this.camposTexto()[c.campo];
+        if (!campo || String(campo.get()) !== c.texto) throw new Error("El texto cambió; vuelve a buscar.");
+        campo.set(c.texto.slice(0, c.inicio) + nuevo + c.texto.slice(c.fin));
+      });
+    }
+
+    /* Reemplaza todas las coincidencias en un solo cambio (un solo Deshacer). Devuelve cuantas. */
+    reemplazarTodas(consulta, nuevo, opciones) {
+      const re = construirBusqueda(consulta, opciones || {});
+      let total = 0;
+      if (!re) return 0;
+      this.cambiar(() => {
+        this.camposTexto().forEach((campo) => {
+          const texto = String(campo.get());
+          const hallados = coincidenciasEn(texto, re);
+          if (!hallados.length) return;
+          let salida = "", desde = 0;
+          hallados.forEach(([i, f]) => { salida += texto.slice(desde, i) + nuevo; desde = f; });
+          campo.set(salida + texto.slice(desde));
+          total += hallados.length;
+        });
+      });
+      return total;
     }
 
     reescribirEnlaces(nodo, viejo, nuevo) {
@@ -882,7 +1014,7 @@
     }
   }
 
-  const api = { Modelo: Modelo, slug: slug, MAX_NIVEL: MAX_NIVEL, TEXTOS_NUEVOS: TEXTOS_NUEVOS };
+  const api = { Modelo: Modelo, slug: slug, construirBusqueda: construirBusqueda, MAX_NIVEL: MAX_NIVEL, TEXTOS_NUEVOS: TEXTOS_NUEVOS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
-  else (raiz.Folium = raiz.Folium || {}).Modelo = Modelo, raiz.Folium.slug = slug;
+  else (raiz.Folium = raiz.Folium || {}).Modelo = Modelo, raiz.Folium.slug = slug, raiz.Folium.construirBusqueda = construirBusqueda;
 })(typeof window !== "undefined" ? window : globalThis);

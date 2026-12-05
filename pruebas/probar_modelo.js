@@ -429,4 +429,62 @@ prueba("las imagenes del historial incluyen las de pasos que ya no estan en el d
   assert.deepStrictEqual(m.imagenesEnHistorial().sort(), ["otra-33333333.png"]);
 });
 
+function docBuscar() {
+  return { formato: 1, documento: "general", secciones: [
+    { id: "a", titulo: "Version 20240101-v01", bloques: [
+        { tipo: "parrafo", id: "b1", texto: "Ver [Version](#a) y {{version_repositorio}}. Version 20240101-v01, VERSION y reversion." },
+        { tipo: "imagen", id: "b2", alto_mm: 50, descripcion: ["Linea con version", "Otra"] },
+        { tipo: "tabla", id: "b3", clase: "registro",
+          columnas: [{ id: "c1", titulo: "Version", tipo: "texto", ancho_mm: 75 }, { id: "c2", titulo: "Estado", tipo: "estado", ancho_mm: 75 }],
+          filas: [{ id: "f1", celdas: { c1: "version 2", c2: "version" } }] }],
+      secciones: [] }] };
+}
+
+prueba("buscar: orden, mayusculas, palabra completa y textos protegidos", () => {
+  const m = new Modelo("general", docBuscar());
+  const todas = m.buscarTexto("version");
+  // titulo(1) + parrafo: "Version"(label), "Version", "VERSION", "reversion" (el destino #a y {{...}} no cuentan)
+  assert.deepStrictEqual(todas.map((c) => c.ref), ["s:a", "b:a:b1", "b:a:b1", "b:a:b1", "b:a:b1", "b:a:b2", "h:a:b3:c1", "c:a:b3:f1:c1"]);
+  assert.deepStrictEqual(todas.filter((c) => c.ref === "b:a:b1").map((c) => c.n), [0, 1, 2, 3]);
+  assert.strictEqual(m.buscarTexto("version", { mayus: true }).length, 3);
+  assert.strictEqual(m.buscarTexto("version", { palabra: true }).length, 7);
+  assert.strictEqual(m.buscarTexto("").length, 0);
+  assert.strictEqual(m.buscarTexto("a.b").length, 0);                // sin regex: el punto es literal
+});
+
+prueba("reemplazar una coincidencia y deshacer", () => {
+  const m = new Modelo("general", docBuscar());
+  const c = m.buscarTexto("20240101-v01")[1];                          // la del parrafo
+  assert.strictEqual(c.ref, "b:a:b1");
+  m.reemplazarUna(c, "20241231-v02");
+  assert.ok(m.doc.secciones[0].bloques[0].texto.includes("Version 20241231-v02, VERSION"));
+  assert.strictEqual(m.doc.secciones[0].titulo, "Version 20240101-v01");
+  m.deshacer();
+  assert.ok(m.doc.secciones[0].bloques[0].texto.includes("20240101-v01"));
+});
+
+prueba("reemplazar todas: un solo deshacer, sin tocar ids, enlaces ni estados", () => {
+  const m = new Modelo("general", docBuscar());
+  m.fijos.add("a");
+  const pasos = m.antes.length;
+  const n = m.reemplazarTodas("version", "edicion", { palabra: true });
+  assert.strictEqual(n, 7);
+  assert.strictEqual(m.antes.length, pasos + 1);
+  const b = m.doc.secciones[0].bloques;
+  assert.ok(b[0].texto.includes("[edicion](#a)") && b[0].texto.includes("{{version_repositorio}}") && b[0].texto.includes("reversion"));
+  assert.strictEqual(b[2].filas[0].celdas.c2, "version");              // celda de estado intacta
+  assert.strictEqual(b[2].filas[0].celdas.c1, "edicion 2");
+  assert.strictEqual(m.doc.secciones[0].id, "a");                      // el titulo cambio; el id es fijo (ya publicado)
+  m.deshacer();
+  assert.strictEqual(m.buscarTexto("edicion").length, 0);
+});
+
+prueba("reemplazar en un titulo sin version guardada regenera el id y sus enlaces", () => {
+  const m = new Modelo("general", { formato: 1, documento: "general", secciones: [
+    { id: "alfa", titulo: "Alfa", bloques: [{ tipo: "parrafo", id: "b1", texto: "ir a [Alfa](#alfa)" }], secciones: [] }] });
+  m.reemplazarTodas("Alfa", "Omega", {});
+  assert.strictEqual(m.doc.secciones[0].id, "omega");
+  assert.strictEqual(m.doc.secciones[0].bloques[0].texto, "ir a [Omega](#omega)");
+});
+
 console.log("\n" + pruebas + " pruebas del modelo correctas");

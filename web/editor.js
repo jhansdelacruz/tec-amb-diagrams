@@ -80,6 +80,7 @@
     if (!seleccionExiste(m)) E.seleccion = null;
     F.Arbol.pintar();
     F.Propiedades.pintar();
+    if (F.Buscador) F.Buscador.alCambiar();
     programarGuardado(m.nombre);
     try {
       await F.Hoja.render(m);
@@ -398,6 +399,12 @@
 
   /* ---------- teclado ---------- */
   E.alTeclear = function (ev) {
+    const tecla = ev.key.toLowerCase();
+    if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && (tecla === "f" || tecla === "h") && F.Buscador && F.Buscador.disponible()) {
+      ev.preventDefault();
+      F.Buscador.abrir(tecla === "h");
+      return;
+    }
     const t = ev.target;
     if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
     if (document.querySelector("dialog[open]")) return;

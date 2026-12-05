@@ -112,6 +112,7 @@
       quitarAuxiliares();
       marcarProblemas(F.Editor.problemas());
       marcarSeleccion(F.Editor.seleccion, false);
+      if (F.Buscador) F.Buscador.alPintar();
     });
     await inactiva();
   }
@@ -315,6 +316,68 @@
     if (desplazar) elementos[0].scrollIntoView({ block: "center", behavior: "smooth" });
   }
 
+  /* ---------- resaltado de la busqueda ----------
+     Marca en la hoja las coincidencias (amarillo) y la actual (naranja) con la API de resaltado
+     del navegador: no cambia el DOM de la hoja. items: coincidencias del modelo (ref y n, el
+     numero de orden dentro de su ref); re: la misma expresion con la que se buscaron. */
+  function rangosDe(ref, re) {
+    const d = documento();
+    const nodos = [];
+    let texto = "";
+    elementosDe(ref).forEach((el) => {
+      const rec = d.createTreeWalker(el, 4);
+      for (let n = rec.nextNode(); n; n = rec.nextNode()) { nodos.push({ nodo: n, inicio: texto.length }); texto += n.nodeValue; }
+    });
+    /* nodo y posicion de un caracter del texto unido; con final, el limite derecho del tramo */
+    const lugar = (pos, final) => {
+      for (const x of nodos) {
+        const largo = x.nodo.nodeValue.length;
+        if (final ? (pos > x.inicio && pos <= x.inicio + largo) : (pos >= x.inicio && pos < x.inicio + largo)) return [x.nodo, pos - x.inicio];
+      }
+      return null;
+    };
+    const rangos = [];
+    const exp = new RegExp(re.source, re.flags);
+    let m;
+    while ((m = exp.exec(texto))) {
+      if (!m[0].length) { exp.lastIndex++; continue; }
+      const a = lugar(m.index, false), b = lugar(m.index + m[0].length, true);
+      if (!a || !b) continue;
+      const r = d.createRange();
+      r.setStart(a[0], a[1]);
+      r.setEnd(b[0], b[1]);
+      rangos.push(r);
+    }
+    return rangos;
+  }
+
+  function resaltar(items, actual, re, desplazar) {
+    if (!marcoListo) return;
+    let w;
+    try { w = ventana(); } catch (e) { return; }
+    if (!w || !w.CSS || !w.CSS.highlights || !w.Highlight) return;
+    w.CSS.highlights.delete("f-busca");
+    w.CSS.highlights.delete("f-busca-actual");
+    if (!items || !items.length || !re) return;
+    const todos = new w.Highlight();
+    const uno = new w.Highlight();
+    const memoria = {};
+    let marcado = null;
+    items.forEach((c, i) => {
+      const rangos = memoria[c.ref] || (memoria[c.ref] = rangosDe(c.ref, re));
+      const r = rangos[c.n];
+      if (!r) return;
+      if (i === actual) { uno.add(r); marcado = r; } else todos.add(r);
+    });
+    uno.priority = 1;
+    w.CSS.highlights.set("f-busca", todos);
+    w.CSS.highlights.set("f-busca-actual", uno);
+    if (desplazar && marcado) {
+      const el = marcado.startContainer.parentElement;
+      if (el) el.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+  }
+
   /* asa para arrastrar el bloque seleccionado, en el margen izquierdo de la hoja */
   function ponerAsa(elemento, sel) {
     const d = documento();
@@ -460,6 +523,7 @@
     render: render,
     marcarSeleccion: marcarSeleccion,
     marcarProblemas: marcarProblemas,
+    resaltar: resaltar,
     editarTitulo: editarTitulo,
     editarBloque: editarBloque,
     editarCelda: editarCelda,
