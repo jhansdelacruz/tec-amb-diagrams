@@ -128,6 +128,16 @@
     entrada.addEventListener("click", (ev) => ev.stopPropagation());
   }
 
+  /* ---------- copiar link a una seccion ---------- */
+  function copiarLink(id) {
+    const sec = F.Editor.modelo().buscar(id).sec;
+    const texto = "[" + String(sec.titulo).replace(/[\[\]]/g, "") + "](#" + id + ")";
+    const respaldo = () => { window.prompt("Copia el link (Ctrl/Cmd+C):", texto); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(texto).then(() => F.avisar("Link copiado: " + texto), respaldo);
+    } else respaldo();
+  }
+
   /* ---------- menu de cada fila ---------- */
   function abrirMenu(boton, id) {
     cerrarMenu();
@@ -135,6 +145,7 @@
     const opciones = [
       ["Renombrar", () => { const f = document.querySelector('#arbol .fila[data-id="' + id + '"]'); renombrar(f, F.Editor.modelo().buscar(id).sec); }],
       ["Duplicar", () => F.Editor.duplicarSeccion(id)],
+      ["Copiar link", () => copiarLink(id)],
       ["Quitar", () => F.Editor.quitarSeccion(id)],
     ];
     opciones.forEach(([texto, accion]) => {
