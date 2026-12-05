@@ -207,6 +207,8 @@ img{-webkit-user-drag:none;user-select:none}
 .f-error{outline:2px solid #C62828;outline-offset:2px}
 .f-aviso{outline:2px dashed #E0A100;outline-offset:2px}
 .f-sel{outline:2px solid #0070C0;outline-offset:3px}
+::highlight(f-busca){background:#FFE58F;color:inherit}
+::highlight(f-busca-actual){background:#FF9F43;color:#000}
 .f-editando{outline:2px solid #0070C0;outline-offset:3px;background:#E8F2FA;cursor:text}
 .f-linea{position:absolute;height:3px;background:#0070C0;border-radius:2px;pointer-events:none;z-index:50}
 .f-asa{position:absolute;width:20px;height:26px;display:flex;align-items:center;justify-content:center;

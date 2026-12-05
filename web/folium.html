@@ -73,7 +73,26 @@
     <div id="paleta"></div>
   </aside>
   <section id="centro">
-
+    <div id="buscador" hidden role="search" aria-label="Buscar y reemplazar">
+      <button type="button" id="bus-modo" class="bus-icono" title="Mostrar reemplazo (Ctrl+H)" aria-label="Mostrar u ocultar el reemplazo" aria-expanded="false">›</button>
+      <div class="bus-filas">
+        <div class="bus-fila">
+          <input id="bus-texto" type="text" placeholder="Buscar" autocomplete="off" spellcheck="false" aria-label="Buscar">
+          <button type="button" id="bus-mayus" class="bus-icono" aria-pressed="false" title="Coincidir mayúsculas y minúsculas">Aa</button>
+          <button type="button" id="bus-palabra" class="bus-icono" aria-pressed="false" title="Palabra completa"><u>ab</u></button>
+          <span id="bus-cuenta" role="status" aria-live="polite"></span>
+          <button type="button" id="bus-ant" class="bus-icono" title="Anterior (Mayús+Enter)" aria-label="Coincidencia anterior">↑</button>
+          <button type="button" id="bus-sig" class="bus-icono" title="Siguiente (Enter)" aria-label="Coincidencia siguiente">↓</button>
+          <button type="button" id="bus-cerrar" class="bus-icono" title="Cerrar (Esc)" aria-label="Cerrar el buscador">×</button>
+        </div>
+        <div class="bus-fila" id="bus-fila-rep" hidden>
+          <input id="bus-reemplazo" type="text" placeholder="Reemplazar por" autocomplete="off" spellcheck="false" aria-label="Reemplazar por">
+          <button type="button" id="bus-uno" title="Reemplaza la coincidencia actual">Reemplazar</button>
+          <button type="button" id="bus-todas" title="Reemplaza todas las coincidencias; se deshace de una vez">Reemplazar todas</button>
+        </div>
+        <div id="bus-donde" class="bus-donde"></div>
+      </div>
+    </div>
     <div id="aviso" hidden></div>
     <iframe id="hoja" title="Documento en hojas A4" hidden></iframe>
     <div id="mensaje" hidden></div>
@@ -126,6 +145,7 @@
 <script src="/arbol.js"></script>
 <script src="/propiedades.js"></script>
 <script src="/editor.js"></script>
+<script src="/buscador.js"></script>
 <script src="/tablas.js"></script>
 <script src="/imagenes.js"></script>
 <script src="/documento.js"></script>
