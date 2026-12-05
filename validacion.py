@@ -28,8 +28,12 @@ PATRONES_SECRETO = (
     re.compile(r"(?i)(password|contrase.a|secret|token|clave)\s*[:=]\s*\S{6,}"),
     re.compile(r"AKIA[0-9A-Z]{16}"),
     re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY"),
-    re.compile(r"[A-Za-z0-9+/=]{40,}"),
 )
+
+# Cadena larga tipo base64. Se evalúa sin los enlaces, porque la ruta de una URL
+# larga la activaría sin ser un secreto.
+PATRON_CADENA_LARGA = re.compile(r"[A-Za-z0-9+/=]{40,}")
+RE_URL = re.compile(r"https?://\S+")
 
 
 def version_valida(documento, version):
@@ -255,10 +259,9 @@ def validar(doc):
         for m in RE_LINK_INTERNO.finditer(texto):
             if m.group(1) not in ids:
                 error(donde, "Enlace interno a una sección que no existe: #%s" % m.group(1), ref)
-        for patron in PATRONES_SECRETO:
-            if patron.search(texto):
-                aviso(donde, "Posible secreto; solo se guarda dónde está, no su valor", ref)
-                break
+        if (any(p.search(texto) for p in PATRONES_SECRETO)
+                or PATRON_CADENA_LARGA.search(RE_URL.sub(" ", texto))):
+            aviso(donde, "Posible secreto; solo se guarda dónde está, no su valor", ref)
     return problemas
 
 
