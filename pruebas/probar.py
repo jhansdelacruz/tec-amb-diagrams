@@ -29,6 +29,20 @@ class PruebasValidacion(unittest.TestCase):
         for n in documentos.DOCUMENTOS:
             self.assertEqual(errores(cargar(n)), [], n)
 
+    def test_sin_numeracion_hijas(self):
+        d = cargar("general")
+        d["secciones"][0]["sin_numeracion_hijas"] = True
+        self.assertEqual(errores(d), [])
+        salida = []
+        visor.html_secciones(d["secciones"], 1, d, None, salida, False)
+        self.assertIn("data-sin-num-hijas", salida[0])
+        self.assertEqual(sum("data-sin-num-hijas" in x for x in salida), 1)
+        d["secciones"][0]["sin_numeracion_hijas"] = "si"
+        self.assertTrue(any("verdadero o falso" in m for m in errores(d)))
+        d["secciones"][0]["sin_numeracion_hijas"] = False
+        d["secciones"][1]["secciones"][0]["sin_numeracion_hijas"] = True
+        self.assertTrue(any("nivel 1" in m for m in errores(d)))
+
     def test_columnas_no_suman_150(self):
         d = cargar("general")
         d["secciones"][1]["bloques"][1]["columnas"][0]["ancho_mm"] = 10

@@ -158,14 +158,15 @@
       return { bloques: bloques, subsecciones: subsecciones };
     }
 
-    /* Numeracion como la del paginador: 1., a) y sin numero en nivel 3 y anexos. */
+    /* Numeracion como la del paginador: 1., a) y sin numero en nivel 3, anexos y subsecciones de una
+       seccion con sin_numeracion_hijas. */
     numeracion() {
       const m = {};
       let n1 = 0;
       this.doc.secciones.forEach((s) => {
         if (s.anexo) m[s.id] = ""; else { n1++; m[s.id] = n1 + "."; }
         (s.secciones || []).forEach((c, i) => {
-          m[c.id] = String.fromCharCode(97 + i) + ")";
+          m[c.id] = s.sin_numeracion_hijas ? "" : String.fromCharCode(97 + i) + ")";
           (c.secciones || []).forEach((d) => { m[d.id] = ""; });
         });
       });
@@ -276,7 +277,7 @@
         o.lista.splice(o.indice, 1);
         const d = this.ubicar(refId, zona);
         d.lista.splice(d.indice, 0, o.sec);
-        if (d.nivel !== 1) delete o.sec.anexo;
+        if (d.nivel !== 1) { delete o.sec.anexo; delete o.sec.sin_numeracion_hijas; }
       });
     }
 
@@ -464,11 +465,12 @@
       return this.moverSeccion(id, r.lista[r.indice - 1].id, "dentro");
     }
 
-    /* Indicadores de una seccion: "opcional" y "anexo". */
+    /* Indicadores de una seccion: "opcional", "anexo" y "sin_numeracion_hijas". */
     marcarSeccion(id, campo, valor) {
       return this.cambiar(() => {
         const r = this.buscar(id);
         if (campo === "anexo" && r.nivel !== 1) throw new Error("Solo el primer nivel puede ser anexo.");
+        if (campo === "sin_numeracion_hijas" && r.nivel !== 1) throw new Error("Solo el primer nivel puede tener subsecciones sin numeración.");
         if (valor) r.sec[campo] = true; else delete r.sec[campo];
       });
     }

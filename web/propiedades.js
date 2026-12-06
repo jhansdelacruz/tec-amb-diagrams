@@ -61,6 +61,7 @@
     };
     cont.appendChild(casilla("Sección opcional en esta aplicación", "opcional", true, ""));
     cont.appendChild(casilla("Anexo (no se numera)", "anexo", r.nivel === 1, "Solo el primer nivel puede ser anexo."));
+    cont.appendChild(casilla("Sin numeración en sus subsecciones", "sin_numeracion_hijas", r.nivel === 1, "Solo el primer nivel puede tener subsecciones sin numeración."));
 
     const duplicar = el("button", { type: "button", texto: "Duplicar sección" });
     duplicar.addEventListener("click", () => F.Editor.duplicarSeccion(s.id));

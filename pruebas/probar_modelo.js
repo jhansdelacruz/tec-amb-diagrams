@@ -487,4 +487,23 @@ prueba("reemplazar en un titulo sin version guardada regenera el id y sus enlace
   assert.strictEqual(m.doc.secciones[0].bloques[0].texto, "ir a [Omega](#omega)");
 });
 
+prueba("numeracion: las subsecciones de una seccion con sin_numeracion_hijas no llevan letra ni numero", () => {
+  const m = new Modelo("general", doc());
+  assert.deepStrictEqual(["a", "a1", "a1x", "b", "c"].map((i) => m.numeracion()[i]), ["1.", "a)", "", "2.", ""]);
+  m.marcarSeccion("a", "sin_numeracion_hijas", true);
+  assert.deepStrictEqual(["a", "a1", "a1x", "b", "c"].map((i) => m.numeracion()[i]), ["1.", "", "", "2.", ""]);
+  m.agregarSeccion("b", "dentro", "Hija de beta");             // el resto sigue sin saltos
+  assert.strictEqual(m.numeracion()["hija-de-beta"], "a)");
+  m.marcarSeccion("a", "sin_numeracion_hijas", false);
+  assert.strictEqual(m.numeracion()["a1"], "a)");
+});
+
+prueba("sin_numeracion_hijas: solo el nivel 1 y se quita al bajar de nivel", () => {
+  const m = new Modelo("general", doc());
+  assert.throws(() => m.marcarSeccion("a1", "sin_numeracion_hijas", true), /primer nivel/);
+  m.marcarSeccion("c", "sin_numeracion_hijas", true);
+  m.moverSeccion("c", "b", "dentro");
+  assert.strictEqual(m.buscar("c").sec.sin_numeracion_hijas, undefined);
+});
+
 console.log("\n" + pruebas + " pruebas del modelo correctas");

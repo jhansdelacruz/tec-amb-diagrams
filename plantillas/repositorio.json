@@ -120,6 +120,7 @@
     {
       "id": "historial",
       "titulo": "Historial de entregas",
+      "sin_numeracion_hijas": true,
       "bloques": [],
       "secciones": []
     }
