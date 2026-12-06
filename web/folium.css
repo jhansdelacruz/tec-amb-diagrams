@@ -141,11 +141,16 @@ dialog .nota{background:var(--aviso);padding:10px 12px;border-radius:var(--radio
 dialog .lista{display:flex;flex-wrap:wrap;gap:8px}
 
 /* ---------- editor (estilos minimos; la pasada de diseno va al final) ---------- */
-#cuerpo{grid-template-columns:260px minmax(0,1fr) 280px}
+#cuerpo{grid-template-columns:280px minmax(0,1fr) 280px}
 #panel-izq,#panel-der{width:auto}
 .cabecera{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
 .cabecera h2{margin:0}
-#panel-izq h2.separada{margin-top:22px}
+/* El panel izquierdo no se desplaza: la paleta queda fija arriba y solo la estructura tiene scroll. */
+#panel-izq{display:flex;flex-direction:column;overflow:hidden}
+#bloques-fijos{flex:none;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--linea)}
+#bloques-fijos h2{margin-bottom:8px}
+#panel-izq .cabecera{flex:none}
+#arbol{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden}
 .fila-botones{display:flex;flex-wrap:wrap;gap:6px}
 .fila-botones.separada{margin-top:18px}
 #panel-izq button,#panel-der button,#acciones button:not(.primario){padding:4px 10px;font-size:13px}
@@ -170,8 +175,8 @@ button.peligro{color:var(--error);border-color:#E6B8B4}
 #arbol .menu-fila button{display:block;width:100%;text-align:left;border:0;background:none}
 #arbol .menu-fila button:hover{background:var(--fondo)}
 
-#paleta{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#paleta .pieza{padding:8px;text-align:center;font-size:13px;background:var(--panel);border:1px solid var(--linea-fuerte);border-radius:var(--radio);cursor:grab;user-select:none}
+#paleta{display:flex;flex-wrap:wrap;gap:3px}
+#paleta .pieza{padding:3px 5px;text-align:center;font-size:11px;line-height:1.4;background:var(--panel);border:1px solid var(--linea-fuerte);border-radius:6px;cursor:grab;user-select:none;white-space:nowrap}
 #paleta .pieza.pronto{opacity:.45;cursor:not-allowed}
 
 #props .campo{margin-bottom:12px}

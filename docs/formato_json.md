@@ -43,7 +43,8 @@ El documento es un árbol abierto. La profundidad define el título: nivel 1 = h
 - `siguiente_bloque` (opcional): contador de ids de bloque de la sección. Solo sube: si se borra `b3`, el bloque siguiente es `b4`. Debe ser mayor que el número de cualquier `id` de bloque de la sección. Si falta, se toma el máximo actual + 1.
 - `opcional`: marca secciones que pueden no existir en una aplicación (Workload y Data del documento 3). Quitarlas es borrarlas del árbol.
 - `anexo`: solo en nivel 1. No se numera.
-- Numeración (h1: `1.`, h2: `a)`), índice, números de página y enlaces internos se recalculan solos y no se guardan.
+- `sin_numeracion_hijas` (opcional, solo en nivel 1): si es verdadero, las subsecciones de esa sección se muestran sin letra ni número, en la hoja y en el índice (por ejemplo, el historial de entregas, cuyos títulos llevan su propia numeración escrita a mano). El resto del documento se numera igual, sin saltos. La plantilla del documento 2 lo trae activo en "Historial de entregas".
+- Numeración (h1: `1.`, h2: `a)`), índice, números de página y enlaces internos se recalculan solos y no se guardan. **Regla para la Fase 3:** la numeración no forma parte de la comparación de versiones; las secciones se comparan por `id` y por el título escrito, así que reordenar o agregar secciones no cambia a las demás.
 - El h3 no se numera ni aparece en el índice.
 
 ## 3. Texto con formato

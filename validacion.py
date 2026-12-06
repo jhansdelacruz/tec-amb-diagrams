@@ -148,6 +148,11 @@ def validar(doc):
                 error(donde, "Máximo 3 niveles de secciones", rs)
             if s.get("anexo") and nivel != 1:
                 error(donde, "Solo el nivel 1 puede ser anexo", rs)
+            if "sin_numeracion_hijas" in s:
+                if not isinstance(s["sin_numeracion_hijas"], bool):
+                    error(donde, "sin_numeracion_hijas debe ser verdadero o falso", rs)
+                elif s["sin_numeracion_hijas"] and nivel != 1:
+                    error(donde, "Solo el nivel 1 puede tener subsecciones sin numeración", rs)
             contador(s, "siguiente_bloque", s.get("bloques", []), "b", donde, rs)
             validar_bloques(s.get("bloques", []), donde, sid)
             recorrer(s.get("secciones", []), nivel + 1, donde)

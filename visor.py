@@ -137,6 +137,8 @@ def html_bloque(b, doc, carpeta, sid, editable):
 def html_secciones(secciones, nivel, doc, carpeta, salida, editable):
     for s in secciones:
         extra = " data-anexo" if (nivel == 1 and s.get("anexo")) else ""
+        if nivel == 1 and s.get("sin_numeracion_hijas"):
+            extra += " data-sin-num-hijas"
         salida.append('<h%d data-id="%s"%s%s>%s</h%d>'
                       % (nivel, html.escape(s["id"]), extra, ref(editable, "s", s["id"]),
                          formato(s["titulo"]), nivel))
