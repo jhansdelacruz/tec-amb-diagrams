@@ -54,6 +54,7 @@ h1{font-weight:normal;font-size:18pt;color:var(--h1);margin:18pt 0 4pt;padding-l
 h1 .num{position:absolute;left:-1.3mm}
 h2{font-family:var(--century);font-weight:bold;font-size:14pt;color:var(--ink);margin:8pt 0 4pt;padding-left:7.5mm} /* Titulo 2: Century 14 negrita */
 h2 .num{position:absolute;left:1.2mm}
+h2.sin-num{padding-left:0}                                                                           /* subsecciones sin numeracion: pegadas al margen */
 h3{font-weight:bold;font-size:12pt;color:var(--brand);margin:8pt 0 4pt}                              /* Titulo 3: Georgia 12 negrita 0F4761 (propuesta) */
 
 code,.mono{font-family:var(--mono);font-size:7.5pt;overflow-wrap:anywhere}
@@ -256,7 +257,7 @@ a.int{color:var(--link);text-decoration:underline}
  </tbody>
 </table>
 
-<h1 data-id="historial">Historial de entregas</h1>
+<h1 data-id="historial" data-sin-num-hijas>Historial de entregas</h1>
 <p data-kwn>Una entrada por tag de entrega, de la más reciente a la más antigua.</p>
 <h2 data-id="entrega-0-2-3">0.2.3 · 18/11/2026 · Punto de partida</h2>
 <p data-kwn><span class="lnk"><code>0.2.3</code></span> · Arquitectura de referencia: v1 · Tags anteriores incluidos: <code>0.0.1</code> a <code>0.2.2</code> (incluidos sus RC)</p>
@@ -302,10 +303,10 @@ a.int{color:var(--link);text-decoration:underline}
   const meas = document.getElementById('measure');
 
   /* numeracion de titulos (en Word la hace la lista multinivel de Titulo 1 y Titulo 2) */
-  let n1=0,n2=0; const tocItems=[];
+  let n1=0,n2=0,hijasSinNum=false; const tocItems=[];
   src.forEach(el=>{
-    if(el.tagName==='H1'){ n2=0; if(el.hasAttribute('data-anexo')){ el._num=''; } else { n1++; el._num=n1+'.'; } }
-    else if(el.tagName==='H2'){ n2++; el._num=String.fromCharCode(96+n2)+')'; }
+    if(el.tagName==='H1'){ n2=0; hijasSinNum=el.hasAttribute('data-sin-num-hijas'); if(el.hasAttribute('data-anexo')){ el._num=''; } else { n1++; el._num=n1+'.'; } }
+    else if(el.tagName==='H2'){ if(hijasSinNum){ el._num=''; el.classList.add('sin-num'); } else { n2++; el._num=String.fromCharCode(96+n2)+')'; } }
     if(el.dataset.id) el.id=el.dataset.id;   /* identificador estable: los enlaces internos no dependen del numero */
     if(el._num){ const s=document.createElement('span'); s.className='num'; s.textContent=el._num; el.prepend(s); }
   });

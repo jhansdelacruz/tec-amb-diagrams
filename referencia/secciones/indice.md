@@ -26,7 +26,7 @@ Generado por herramientas/dividir_referencia.py. No editar a mano.
   - h2 10. Cómo usar este archivo y los ejemplos
 - `comun_estilos.css` | Comun | 7540 bytes
 - `comun_paginador.js` | Comun | 7576 bytes
-- `comun_diferencias.md` | Comun | 2292 bytes
+- `comun_diferencias.md` | Comun | 3099 bytes
 - `doc1_01_descripcion-de-la-aplicacion.html` | Documento 1 (general) | 355 bytes
   - h1 Descripción de la aplicación
 - `doc1_02_documentos-y-versiones.html` | Documento 1 (general) | 1300 bytes
@@ -49,7 +49,7 @@ Generado por herramientas/dividir_referencia.py. No editar a mano.
   - h1 Inventario actual; h2 Base de datos; h3 DynamoDB; h3 RDS PostgreSQL; h2 Almacenamiento; h3 S3; h2 Integración de aplicaciones; h3 SQS; h2 Seguridad, identidad y conformidad; h3 Rol IAM; h3 KMS
 - `doc2_04_diferencias-por-ambiente.html` | Documento 2 (repositorio) | 892 bytes
   - h1 Diferencias por ambiente
-- `doc2_05_historial-de-entregas.html` | Documento 2 (repositorio) | 2907 bytes
+- `doc2_05_historial-de-entregas.html` | Documento 2 (repositorio) | 2926 bytes
   - h1 Historial de entregas; h2 0.2.3 · 18/11/2026 · Punto de partida; h3 Recursos existentes al punto de partida; h2 0.2.5 · [fecha]; h3 Recursos creados; h3 Recursos modificados; h3 Recursos eliminados
 - `doc3_01_introduccion.html` | Documento 3 (compartidos) | 3457 bytes
   - h1 Introducción

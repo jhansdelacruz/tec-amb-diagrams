@@ -2,7 +2,10 @@ Diferencias frente al CSS y al paginador comunes (tomados del documento 1).
 
 ## CSS doc2
 
-(sin diferencias)
+--- doc1
++++ doc2
+@@ -49,0 +50 @@
++h2.sin-num{padding-left:0}                                                                           /* subsecciones sin numeracion: pegadas al margen */
 
 ## Paginador doc2
 
@@ -11,6 +14,14 @@ Diferencias frente al CSS y al paginador comunes (tomados del documento 1).
 @@ -3 +3 @@
 -  const MM = 96/25.4, CH = 247*MM, DOC='nexhub · Documento general de la aplicación · 20261122-v01';
 +  const MM = 96/25.4, CH = 247*MM, DOC='nexhub · Repositorio de la aplicación · 0.2.3';
+@@ -8 +8 @@
+-  let n1=0,n2=0; const tocItems=[];
++  let n1=0,n2=0,hijasSinNum=false; const tocItems=[];
+@@ -10,2 +10,2 @@
+-    if(el.tagName==='H1'){ n2=0; if(el.hasAttribute('data-anexo')){ el._num=''; } else { n1++; el._num=n1+'.'; } }
+-    else if(el.tagName==='H2'){ n2++; el._num=String.fromCharCode(96+n2)+')'; }
++    if(el.tagName==='H1'){ n2=0; hijasSinNum=el.hasAttribute('data-sin-num-hijas'); if(el.hasAttribute('data-anexo')){ el._num=''; } else { n1++; el._num=n1+'.'; } }
++    else if(el.tagName==='H2'){ if(hijasSinNum){ el._num=''; el.classList.add('sin-num'); } else { n2++; el._num=String.fromCharCode(96+n2)+')'; } }
 @@ -125 +125 @@
 -    '<p class="t36">Documento general de la aplicación</p>'+
 +    '<p class="t36">Repositorio de la aplicación</p>'+
