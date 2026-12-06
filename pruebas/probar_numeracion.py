@@ -90,6 +90,12 @@ class PruebasNumeracion(unittest.TestCase):
         arbol = self.numeros_arbol()
         self.assertEqual([arbol[i] for i in ("descripcion", "primera-hija", "segunda-hija", "versiones", "tag-desplegado")],
                          ["1.", "", "", "2.", "a)"])
+        # en la hoja, el h2 sin numero va pegado al margen (sin el sangrado del numero); los numerados lo conservan
+        sangrias = self.ev("(()=>{const r={};%s.querySelectorAll('h2[data-id]').forEach(h=>{"
+                           "r[h.dataset.id]=parseFloat(getComputedStyle(h).paddingLeft);});return r;})()" % IF)
+        self.assertEqual(sangrias["primera-hija"], 0)
+        self.assertEqual(sangrias["segunda-hija"], 0)
+        self.assertGreater(sangrias["tag-desplegado"], 20)
         # y al reves, en la seccion 2
         self.ev("(()=>{const m=Folium.Editor.modelo();m.marcarSeccion('descripcion','sin_numeracion_hijas',false);"
                 "m.marcarSeccion('versiones','sin_numeracion_hijas',true);})()")

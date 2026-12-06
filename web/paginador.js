@@ -17,7 +17,7 @@ async function paginar(fuenteHtml, config){
   let n1=0,n2=0,hijasSinNum=false; const tocItems=[];
   src.forEach(el=>{
     if(el.tagName==='H1'){ n2=0; hijasSinNum=el.hasAttribute('data-sin-num-hijas'); if(el.hasAttribute('data-anexo')){ el._num=''; } else { n1++; el._num=n1+'.'; } }
-    else if(el.tagName==='H2'){ if(hijasSinNum){ el._num=''; } else { n2++; el._num=String.fromCharCode(96+n2)+')'; } }
+    else if(el.tagName==='H2'){ if(hijasSinNum){ el._num=''; el.classList.add('sin-num'); } else { n2++; el._num=String.fromCharCode(96+n2)+')'; } }
     if(el.dataset.id) el.id=el.dataset.id;   /* identificador estable: los enlaces internos no dependen del numero */
     if(el._num){ const s=document.createElement('span'); s.className='num'; s.textContent=el._num; el.prepend(s); }
   });

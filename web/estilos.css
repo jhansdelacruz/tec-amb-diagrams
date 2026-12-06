@@ -52,6 +52,7 @@ h1{font-weight:normal;font-size:18pt;color:var(--h1);margin:18pt 0 4pt;padding-l
 h1 .num{position:absolute;left:-1.3mm}
 h2{font-family:var(--century);font-weight:bold;font-size:14pt;color:var(--ink);margin:8pt 0 4pt;padding-left:7.5mm} /* Titulo 2: Century 14 negrita */
 h2 .num{position:absolute;left:1.2mm}
+h2.sin-num{padding-left:0}                                                                           /* subsecciones sin numeracion: pegadas al margen */
 h3{font-weight:bold;font-size:12pt;color:var(--brand);margin:8pt 0 4pt}                              /* Titulo 3: Georgia 12 negrita 0F4761 (propuesta) */
 
 code,.mono{font-family:var(--mono);font-size:7.5pt;overflow-wrap:anywhere}
