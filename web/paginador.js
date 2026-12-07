@@ -60,7 +60,7 @@ async function paginar(fuenteHtml, config){
       const first=used===0, top=first?0:b.mt;
       cur().items.push({b, first});
       used+=top+b.h+b.mb;
-      if(b.el.tagName==='H1'||b.el.tagName==='H2') tocItems.push({el:b.el, page:pages.length-1});
+      if(/^H[123]$/.test(b.el.tagName)) tocItems.push({el:b.el, page:pages.length-1});
       return;
     }
     let idx=0;
@@ -98,10 +98,10 @@ async function paginar(fuenteHtml, config){
 
   /* indice: se mide primero para saber cuantas hojas ocupa (puede ser mas de una) */
   function tocEntry(t, pageNum){
-    const l2=t.el.tagName==='H2';
+    const nv=t.el.tagName;
     const txt=t.el._num ? t.el.textContent.replace(/^(\d+\.|[a-z]\))/,'') : t.el.textContent;
-    const d=document.createElement('div'); d.className='te'+(l2?' l2':'');
-    d.innerHTML='<span class="n">'+t.el._num+'</span><span class="x"></span><span class="d"></span><span class="p">'+pageNum+'</span>';
+    const d=document.createElement('div'); d.className='te'+(nv==='H2'?' l2':nv==='H3'?' l3':'');
+    d.innerHTML='<span class="n">'+(t.el._num||'')+'</span><span class="x"></span><span class="d"></span><span class="p">'+pageNum+'</span>';
     const a=document.createElement('a'); a.href='#'+t.el.id; a.textContent=txt; d.querySelector('.x').appendChild(a); d.addEventListener('click',e=>{if(e.target.tagName!=='A') a.click();});
     return d;
   }

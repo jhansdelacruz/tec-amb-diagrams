@@ -34,7 +34,10 @@
       const mas = ev.target.closest(".f-mas");
       if (mas) { F.Editor.agregarDesdeBarra(mas.dataset.tipo, mas.dataset.sid, mas.dataset.bid); return; }
       const t = ev.target.closest("[data-ref]");
-      F.Editor.alHacerClic(t ? t.dataset.ref : null);
+      F.Editor.alHacerClic(t ? t.dataset.ref : null, ev.shiftKey);
+    });
+    d.addEventListener("mousedown", (ev) => {           // Mayus+clic elige celdas: sin seleccion de texto del navegador
+      if (ev.shiftKey && ev.target.closest("td,th") && !ev.target.closest(".f-editando")) ev.preventDefault();
     });
     d.addEventListener("dblclick", (ev) => {
       const t = ev.target.closest("[data-ref]");
@@ -42,6 +45,7 @@
     });
     d.addEventListener("keydown", (ev) => F.Editor.alTeclear(ev));
     d.addEventListener("paste", (ev) => F.Editor.alPegar(ev));
+    d.addEventListener("copy", (ev) => F.Editor.alCopiar(ev));
     d.addEventListener("mousemove", alMover);
     d.addEventListener("mouseleave", quitarAuxiliares);
     d.addEventListener("pointerdown", (ev) => {
@@ -124,8 +128,9 @@
      arrastrar solo cambian los anchos en pantalla y al soltar se guarda y se repagina.
      Todo esto se agrega a la hoja del editor: nunca esta en el HTML guardado ni al imprimir. */
   const ZONA_BORDE = 4;          // px a cada lado del borde entre columnas
-  const GROSOR_BARRA = 12;       // px de la barra +
-  const ANCHO_MINIMO = 5;        // mm, igual que el modelo
+  const GROSOR_BARRA = 12;       // px de la barra + de columnas
+  const PROPORCION_BARRA = 0.7;  // alto de la barra + de filas: esta parte de una fila de una linea
+  const ALTO_BARRA_MAX = 40;     // px: mas alla de esto ya no se busca la barra
   let borde = null;              // borde de columnas bajo el cursor
   let barra = null;              // clave de la barra + visible
   let cursorPuesto = false;
@@ -156,8 +161,8 @@
       const arriba = r.arriba;
       e.style.left = (r.left + w.scrollX) + "px";
       e.style.width = r.width + "px";
-      e.style.height = GROSOR_BARRA + "px";
-      e.style.top = ((arriba ? r.top - GROSOR_BARRA - 1 : r.bottom + 1) + w.scrollY) + "px";
+      e.style.height = r.alto + "px";
+      e.style.top = ((arriba ? r.top - r.alto - 1 : r.bottom + 1) + w.scrollY) + "px";
     } else {
       e.style.left = (r.right + 2 + w.scrollX) + "px";
       e.style.width = GROSOR_BARRA + "px";
@@ -184,15 +189,26 @@
     borde = b;
   }
 
+  /* Alto de la barra + de filas de una tabla: 70 % de lo que mide su fila mas baja (la de una linea). */
+  function altoBarraFilas(ref) {
+    let minimo = Infinity;
+    elementosDe(ref).forEach((t) => Array.from(t.tBodies[0] ? t.tBodies[0].rows : []).forEach((tr) => {
+      const h = tr.getBoundingClientRect().height;
+      if (h > 0 && h < minimo) minimo = h;
+    }));
+    return Math.max(14, Math.round((isFinite(minimo) ? minimo : 28) * PROPORCION_BARRA));
+  }
+
   function alMover(ev) {
     if (arrastre) return;
+    if (ev.target.closest && ev.target.closest(".f-mas")) return;      // sobre la barra: se queda hasta que el cursor salga
     const d = documento();
     if (ev.buttons || d.querySelector(".f-editando") || !F.Editor.modelo()) { quitarAuxiliares(); return; }
     const x = ev.clientX, y = ev.clientY;
     let nuevoBorde = null, nuevaBarra = null;
     for (const t of d.querySelectorAll('table[data-ref^="b:"]')) {
       const r = t.getBoundingClientRect();
-      if (x < r.left - 2 || x > r.right + GROSOR_BARRA + 4 || y < r.top - GROSOR_BARRA - 2 || y > r.bottom + GROSOR_BARRA + 2) continue;
+      if (x < r.left - 2 || x > r.right + GROSOR_BARRA + 4 || y < r.top - ALTO_BARRA_MAX - 2 || y > r.bottom + ALTO_BARRA_MAX + 2) continue;
       const [, sid, bid] = t.dataset.ref.split(":");
       if (y >= r.top && y <= r.bottom && t.tHead) {
         const celdas = Array.from(t.tHead.rows[0].cells);
@@ -210,10 +226,11 @@
       const arriba = tabla.clase === "registro" && tabla.nuevas_filas === "arriba";
       const piezas = elementosDe(t.dataset.ref);
       const objetivo = arriba ? piezas[0] : piezas[piezas.length - 1];      // trozo que lleva la barra de filas
+      const alto = altoBarraFilas(t.dataset.ref);
       const enFila = t === objetivo && x >= r.left && x <= r.right &&
-        (arriba ? (y >= r.top - GROSOR_BARRA - 2 && y <= r.top + 6) : (y >= r.bottom - 6 && y <= r.bottom + GROSOR_BARRA + 2));
+        (arriba ? (y >= r.top - alto - 2 && y <= r.top + 6) : (y >= r.bottom - 6 && y <= r.bottom + alto + 2));
       if (enFila) {
-        nuevaBarra = { tipo: "fila", sid: sid, bid: bid, r: { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height, arriba: arriba } };
+        nuevaBarra = { tipo: "fila", sid: sid, bid: bid, r: { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height, arriba: arriba, alto: alto } };
         break;
       }
       if (x >= r.right - 6 && y >= r.top && y <= r.bottom) {
@@ -236,6 +253,12 @@
     const inicial = parseFloat(cols[0][i].style.width);
     const total = inicial + parseFloat(cols[0][i + 1].style.width);
     const mmPorPx = 150 / b.tabla.getBoundingClientRect().width;
+    let minA = 5, minB = 5;                // anchos minimos (la palabra mas larga de cada cabecera)
+    try {
+      const m = F.Editor.modelo();
+      minA = m.anchoMinimo(b.sid, b.bid, b.cid);
+      minB = m.anchoMinimo(b.sid, b.bid, (b.tabla.tHead.rows[0].cells[i + 1].dataset.ref || "").split(":")[3]);
+    } catch (e) { /* se queda con 5 mm */ }
     const linea = d.querySelector(".f-borde");
     const capa = d.createElement("div");
     capa.style.cssText = "position:fixed;left:0;top:0;right:0;bottom:0;z-index:2000;cursor:col-resize";
@@ -244,7 +267,7 @@
     arrastre = true;
     let ancho = inicial;
     capa.addEventListener("pointermove", (e) => {
-      ancho = Math.max(ANCHO_MINIMO, Math.min(inicial + (e.clientX - ev.clientX) * mmPorPx, total - ANCHO_MINIMO));
+      ancho = total < minA + minB ? inicial : Math.max(minA, Math.min(inicial + (e.clientX - ev.clientX) * mmPorPx, total - minB));
       cols.forEach((lista) => {
         lista[i].style.width = ancho + "mm";
         lista[i + 1].style.width = (total - ancho) + "mm";
@@ -262,6 +285,59 @@
     capa.addEventListener("pointerup", soltar);
     capa.addEventListener("pointercancel", soltar);
   }
+
+  /* ---------- medidas de las columnas (ancho minimo y autoajuste) ----------
+     Se mide en la hoja con una tabla oculta de una sola celda: con ancho 1 px la celda mide lo de su
+     palabra mas larga (minimo) y sin saltos de linea lo de su linea mas larga (contenido). El resultado
+     va en mm segun lo que mide hoy la tabla (150 mm). */
+  function medirPx(celda, contenido) {
+    const d = documento();
+    const t = d.createElement("table");
+    t.style.cssText = "position:absolute;left:-9999px;top:0;visibility:hidden;table-layout:auto;margin:0;width:" + (contenido ? "auto" : "1px");
+    const c = celda.cloneNode(true);
+    c.removeAttribute("data-ref");
+    c.className = "";
+    c.style.width = "auto";
+    if (contenido) c.style.whiteSpace = "nowrap";
+    const tr = d.createElement("tr");
+    tr.appendChild(c);
+    t.appendChild(tr);
+    d.body.appendChild(t);
+    const px = c.getBoundingClientRect().width;
+    t.remove();
+    return px;
+  }
+
+  function mmPorPixel(sid, bid) {
+    const tabla = elementoDe("b:" + sid + ":" + bid);
+    return tabla ? 150 / tabla.getBoundingClientRect().width : 0;
+  }
+
+  function celdasDeColumna(sid, bid, cid) {
+    const d = documento();
+    const sufijo = ":" + cid;
+    const encabezados = Array.from(d.querySelectorAll('th[data-ref="' + escapar("h:" + sid + ":" + bid + ":" + cid) + '"]'));
+    const datos = Array.from(d.querySelectorAll('td[data-ref^="' + escapar("c:" + sid + ":" + bid + ":") + '"]'))
+      .filter((c) => c.dataset.ref.endsWith(sufijo));
+    return { encabezados: encabezados, datos: datos };
+  }
+
+  const medidor = {
+    /* mm que necesita la palabra mas larga de la cabecera (con el relleno de la celda); 0 si no esta pintada */
+    minimo: function (sid, bid, cid) {
+      if (!marcoListo) return 0;
+      const th = celdasDeColumna(sid, bid, cid).encabezados[0];
+      return th ? medirPx(th, false) * mmPorPixel(sid, bid) : 0;
+    },
+    /* mm que necesita el contenido en una sola linea por cada linea de texto: cabecera y celdas */
+    contenido: function (sid, bid, cid) {
+      if (!marcoListo) return 0;
+      const { encabezados, datos } = celdasDeColumna(sid, bid, cid);
+      let mayor = 0;
+      encabezados.slice(0, 1).concat(datos).forEach((c) => { mayor = Math.max(mayor, medirPx(c, true)); });
+      return mayor * mmPorPixel(sid, bid);
+    },
+  };
 
   /* ---------- problemas de validacion ----------
      Cada problema trae el elemento afectado; se marca en la hoja (rojo: error, ambar: advertencia).
@@ -298,16 +374,33 @@
     return null;
   }
 
+  /* refs de todas las celdas (o encabezados) de un rango seleccionado con Mayus+clic; null si es una sola. */
+  function refsDelRango(sel) {
+    if (!sel || !sel.hasta || (sel.tipo !== "celda" && sel.tipo !== "columna")) return null;
+    try {
+      const m = F.Editor.modelo();
+      if (sel.tipo === "columna") return m.rangoColumnas(sel.sid, sel.bid, sel.cid, sel.hasta).map((c) => "h:" + [sel.sid, sel.bid, c].join(":"));
+      const r = m.rangoCeldas(sel.sid, sel.bid, { fid: sel.fid, cid: sel.cid }, sel.hasta);
+      const refs = [];
+      r.filas.forEach((f) => r.columnas.forEach((c) => refs.push("c:" + [sel.sid, sel.bid, f, c].join(":"))));
+      return refs;
+    } catch (e) { return null; }
+  }
+
   function marcarSeleccion(sel, desplazar) {
     if (!marcoListo) return;
     const d = documento();
-    d.querySelectorAll(".f-sel").forEach((e) => e.classList.remove("f-sel"));
+    d.querySelectorAll(".f-sel,.f-rango,.f-ancla").forEach((e) => e.classList.remove("f-sel", "f-rango", "f-ancla"));
     d.querySelectorAll(".f-asa").forEach((e) => e.remove());
     const ref = refDe(sel);
     if (!ref) return;
-    const elementos = elementosDe(ref);
+    let elementos = elementosDe(ref);
     if (!elementos.length) return;
-    elementos.forEach((e) => e.classList.add("f-sel"));
+    const refs = refsDelRango(sel);
+    if (refs) {                                  // rango de celdas o de encabezados: todas se marcan, la de partida mas fuerte
+      elementos.forEach((e) => e.classList.add("f-ancla"));
+      refs.forEach((r) => elementosDe(r).forEach((e) => e.classList.add("f-rango")));
+    } else elementos.forEach((e) => e.classList.add("f-sel"));
     if (sel.tipo === "bloque") ponerAsa(elementos[0], sel);
     else if (sel.tipo === "celda" || sel.tipo === "columna") {     // el asa mueve la tabla entera
       const tabla = elementoDe("b:" + sel.sid + ":" + sel.bid);
@@ -523,6 +616,7 @@
     render: render,
     marcarSeleccion: marcarSeleccion,
     marcarProblemas: marcarProblemas,
+    medidor: medidor,
     resaltar: resaltar,
     editarTitulo: editarTitulo,
     editarBloque: editarBloque,

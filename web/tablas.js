@@ -61,9 +61,15 @@
     if (!cambio) F.Hoja.render(m).then(() => E().procesarPendiente(m));
   };
 
+  /* Supr: deja sin texto la celda seleccionada o todas las de un rango. */
   T.vaciarCelda = function (s) {
-    intentar(() => E().modelo().celdaTexto(s.sid, s.bid, s.fid, s.cid, ""));
+    intentar(() => E().modelo().vaciarCeldas(s.sid, s.bid, { fid: s.fid, cid: s.cid }, s.hasta || { fid: s.fid, cid: s.cid }));
   };
+
+  /* Cambia el ancho de una columna desde el panel; si no se acepta, el campo vuelve al ancho guardado. */
+  function cambiarAncho(sid, bid, cid, valor) {
+    if (E().conSeleccion(() => E().modelo().propiedadColumna(sid, bid, cid, "ancho_mm", valor)) === null) F.Propiedades.pintar();
+  }
 
   /* ---------- operaciones con confirmacion ---------- */
   T.quitarFila = async function (sid, bid, fid) {
@@ -141,8 +147,8 @@
     t.columnas.forEach((c, i) => {
       const tarjeta = el("div", { class: "tarjeta" });
       tarjeta.appendChild(entradaTexto(c.titulo, (v) => { if (v.trim()) E().conSeleccion(() => modelo.propiedadColumna(sid, bid, c.id, "titulo", v.trim())); }));
-      const ancho = entradaTexto(String(c.ancho_mm), (v) => E().conSeleccion(() => modelo.propiedadColumna(sid, bid, c.id, "ancho_mm", v)), "number");
-      ancho.step = "0.5"; ancho.min = "1";
+      const ancho = entradaTexto(String(c.ancho_mm), (v) => cambiarAncho(sid, bid, c.id, v), "number");
+      ancho.step = "0.5"; ancho.min = String(modelo.anchoMinimo(sid, bid, c.id));
       ancho.title = "Ancho en mm";
       tarjeta.appendChild(el("div", { class: "fila-columna" }, [
         selector(TIPOS_COLUMNA, c.tipo, (v) => E().conSeleccion(() => modelo.propiedadColumna(sid, bid, c.id, "tipo", v))),
@@ -172,11 +178,19 @@
   T.pintarColumna = function (cont, modelo, sel) {
     const { sid, bid, cid } = sel;
     const { t, i, c } = modelo.columnaDe(sid, bid, cid);
+    if (sel.hasta) {
+      const cids = modelo.rangoColumnas(sid, bid, cid, sel.hasta);
+      cont.appendChild(el("p", { class: "ayuda", texto: F.cantidad(cids.length, "encabezado seleccionado", "encabezados seleccionados") + ". Mayús+clic en otro encabezado cambia el rango." }));
+      cont.appendChild(fila(boton("Autoajustar", () => E().conSeleccion(() => modelo.autoajustarColumnas(sid, bid, cids)), "",
+        false, "")));
+      cont.appendChild(el("p", { class: "ayuda", texto: "Las columnas seleccionadas se reparten el ancho que ya suman según lo que necesita su contenido. Las demás no cambian." }));
+      cont.appendChild(el("h3", { class: "subtitulo", texto: "Primera columna del rango" }));
+    }
     cont.appendChild(campo("Título de la columna", entradaTexto(c.titulo, (v) => { if (v.trim()) E().conSeleccion(() => modelo.propiedadColumna(sid, bid, cid, "titulo", v.trim())); })));
     cont.appendChild(campo("Tipo de columna", selector(TIPOS_COLUMNA, c.tipo,
       (v) => E().conSeleccion(() => modelo.propiedadColumna(sid, bid, cid, "tipo", v)))));
-    const ancho = entradaTexto(String(c.ancho_mm), (v) => E().conSeleccion(() => modelo.propiedadColumna(sid, bid, cid, "ancho_mm", v)), "number");
-    ancho.step = "0.5"; ancho.min = "1";
+    const ancho = entradaTexto(String(c.ancho_mm), (v) => cambiarAncho(sid, bid, cid, v), "number");
+    ancho.step = "0.5"; ancho.min = String(modelo.anchoMinimo(sid, bid, cid));
     cont.appendChild(campo("Ancho (mm)", ancho));
     const suma = modelo.sumaAnchos(sid, bid);
     const bien = Math.abs(suma - 150) < 0.01;
@@ -204,6 +218,14 @@
     const ancla = (fn) => E().conSeleccion(fn);
 
     cont.appendChild(el("p", { class: "ayuda", texto: "Columna «" + col.titulo + "» · fila " + (filaIdx + 1) + " de " + t.filas.length }));
+    if (sel.hasta) {
+      const r = modelo.rangoCeldas(sid, bid, { fid: fid, cid: cid }, sel.hasta);
+      cont.appendChild(el("p", { class: "ayuda", texto: F.cantidad(r.filas.length * r.columnas.length, "celda seleccionada", "celdas seleccionadas") +
+        " (" + F.cantidad(r.filas.length, "fila", "filas") + " × " + F.cantidad(r.columnas.length, "columna", "columnas") + "). Abajo se muestra la celda de partida." }));
+    }
+    cont.appendChild(fila(
+      boton("Copiar celdas", () => E().copiarCeldas(null)),
+      boton("Pegar aquí", () => E().pegarCeldas(), "", !E().celdasCopiadas, "Primero copia celdas con Ctrl+C")));
 
     const texto = el("textarea", { rows: "4" });
     texto.value = v.texto;

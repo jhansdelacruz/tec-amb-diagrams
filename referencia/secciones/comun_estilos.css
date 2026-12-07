@@ -96,6 +96,8 @@ td.noex,td.na{background:#EDEDED}           /* gris: no existe / no aplica en es
 .te .p{flex:none}
 .te.l2{padding-left:4.2mm}
 .te.l2 .n{width:7.5mm}
+.te.l3{padding-left:8.4mm}
+.te.l3 .n{width:7.5mm}
 .te a{color:inherit;text-decoration:none}
 /* indice: efecto al pasar el cursor (solo pantalla; el color sale del tema) */
 .te{transition:color .15s}

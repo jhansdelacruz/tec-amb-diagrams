@@ -38,7 +38,7 @@ Diferencias frente al CSS y al paginador comunes (tomados del documento 1).
 
 --- doc1
 +++ doc3
-@@ -121,7 +120,0 @@
+@@ -123,7 +122,0 @@
 -
 -/* ---------- espacio reservado para diagramas (se reemplaza por la imagen exportada de draw.io) ---------- */
 -.diag{width:150mm;border:1pt dashed var(--line);background:var(--soft);padding:5mm 6mm;margin:4pt 0 10pt;

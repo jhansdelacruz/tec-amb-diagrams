@@ -63,6 +63,7 @@
       this.despues = [];
       this.fijos = new Set();           // ids que ya estan en alguna version guardada: no cambian
       this.oyentes = [];
+      this.medidor = null;              // { minimo(sid, bid, cid), contenido(sid, bid, cid) } en mm; lo pone la interfaz
     }
 
     alCambiar(fn) { this.oyentes.push(fn); }
@@ -695,6 +696,14 @@
       });
     }
 
+    /* Ancho minimo de una columna: la palabra mas larga de su cabecera (con el relleno de la celda),
+       a medio milimetro hacia arriba; con la cabecera vacia o sin medidor, ANCHO_MINIMO. */
+    anchoMinimo(sid, bid, cid) {
+      this.columnaDe(sid, bid, cid);
+      const medido = this.medidor ? Number(this.medidor.minimo(sid, bid, cid)) || 0 : 0;
+      return Math.max(ANCHO_MINIMO, Math.ceil(medido * 2 - 0.001) / 2);
+    }
+
     /* campo: "titulo", "tipo" o "ancho_mm" (el ancho no reparte: la suma se avisa y se ajusta aparte) */
     propiedadColumna(sid, bid, cid, campo, valor) {
       return this.cambiar(() => {
@@ -702,6 +711,8 @@
         if (campo === "ancho_mm") {
           const n = Number(valor);
           if (!(n > 0)) throw new Error("El ancho debe ser mayor que 0 mm.");
+          const minimo = this.anchoMinimo(sid, bid, cid);
+          if (n < minimo) throw new Error("El ancho mínimo de esta columna es " + String(minimo).replace(".", ",") + " mm: lo que mide la palabra más larga de su cabecera.");
           c.ancho_mm = n;
         } else if (campo === "tipo") {
           if (!["texto", "identificador", "estado"].includes(valor)) throw new Error("Tipo de columna no válido.");
@@ -714,6 +725,37 @@
 
     ajustarAnchos(sid, bid) {
       return this.cambiar(() => this.repartirAnchos(this.tablaDe(sid, bid).columnas));
+    }
+
+    /* Las columnas cids se reparten el ancho que ya suman en proporcion a lo que necesita su contenido
+       (cabecera y celdas, segun el medidor). Las demas no cambian y la suma de la tabla tampoco. Ninguna
+       baja de su ancho minimo; los anchos van a medio milimetro. */
+    autoajustarColumnas(sid, bid, cids) {
+      return this.cambiar(() => {
+        const cols = cids.map((id) => this.columnaDe(sid, bid, id).c);
+        if (cols.length < 2) throw new Error("Selecciona dos o más columnas para autoajustar.");
+        if (!this.medidor) throw new Error("No se puede medir el contenido de las columnas.");
+        const total = cols.reduce((a, c) => a + Number(c.ancho_mm), 0);
+        const minimos = cols.map((c) => this.anchoMinimo(sid, bid, c.id));
+        const sumaMin = minimos.reduce((a, x) => a + x, 0);
+        if (sumaMin > total + 0.001) throw new Error("Las columnas seleccionadas no caben: necesitan " + sumaMin + " mm y suman " + total + " mm.");
+        const necesita = cols.map((c, i) => Math.max(minimos[i], Number(this.medidor.contenido(sid, bid, c.id)) || 0));
+        let libres = cols.map((c, i) => i);
+        let resto = total;
+        const ancho = [];
+        while (libres.length) {
+          const suma = libres.reduce((a, i) => a + necesita[i], 0);
+          const bajas = libres.filter((i) => resto * necesita[i] / suma < minimos[i]);
+          if (!bajas.length) { libres.forEach((i) => { ancho[i] = resto * necesita[i] / suma; }); break; }
+          bajas.forEach((i) => { ancho[i] = minimos[i]; resto -= minimos[i]; });
+          libres = libres.filter((i) => !bajas.includes(i));
+        }
+        const medios = ancho.map((x, i) => Math.max(minimos[i], Math.round(x * 2) / 2));
+        const dif = Math.round((total - medios.reduce((a, x) => a + x, 0)) * 10000) / 10000;
+        const mayor = medios.indexOf(Math.max.apply(null, medios));
+        medios[mayor] = Math.round((medios[mayor] + dif) * 10000) / 10000;
+        cols.forEach((c, i) => { c.ancho_mm = medios[i]; });
+      });
     }
 
     /* ---- filas ---- */
@@ -754,15 +796,16 @@
 
     /* ---- redimensionar (arrastre del borde entre dos columnas) ---- */
     /* La columna cid pasa a medir `ancho` mm y la siguiente cede o recibe la diferencia, asi la
-       tabla sigue sumando lo mismo. Se redondea a 0,5 mm y ninguna baja de 5 mm. */
+       tabla sigue sumando lo mismo. Se redondea a 0,5 mm y ninguna baja de su ancho minimo. */
     redimensionarColumna(sid, bid, cid, ancho) {
       return this.cambiar(() => {
         const { t, i } = this.columnaDe(sid, bid, cid);
         if (i + 1 >= t.columnas.length) throw new Error("La última columna no tiene una vecina a la derecha.");
         const a = t.columnas[i], b = t.columnas[i + 1];
         const total = Number(a.ancho_mm) + Number(b.ancho_mm);
-        if (total < 2 * ANCHO_MINIMO) throw new Error("Las dos columnas son demasiado angostas.");
-        const nuevo = Math.max(ANCHO_MINIMO, Math.min(Math.round(Number(ancho) * 2) / 2, total - ANCHO_MINIMO));
+        const minA = this.anchoMinimo(sid, bid, a.id), minB = this.anchoMinimo(sid, bid, b.id);
+        if (total < minA + minB) throw new Error("Las dos columnas son demasiado angostas.");
+        const nuevo = Math.max(minA, Math.min(Math.round(Number(ancho) * 2) / 2, total - minB));
         a.ancho_mm = nuevo;
         b.ancho_mm = Math.round((total - nuevo) * 10000) / 10000;
       });
@@ -819,6 +862,77 @@
       if (campo === "tipo" && !["", "texto", "identificador", "estado"].includes(valor)) throw new Error("Tipo de celda no válido.");
       if (campo !== "color" && campo !== "tipo") throw new Error("Propiedad de celda no válida.");
       return this.celdaCambiar(sid, bid, fid, cid, (v) => { v[campo] = valor; });
+    }
+
+    /* ---- rangos, copiar y pegar ---- */
+    /* Rectangulo entre dos celdas: ids de filas y de columnas, en el orden de la tabla. */
+    rangoCeldas(sid, bid, desde, hasta) {
+      const t = this.tablaDe(sid, bid);
+      const pos = (lista, id, msg) => { const i = lista.findIndex((x) => x.id === id); if (i < 0) throw new Error(msg); return i; };
+      const f0 = pos(t.filas, desde.fid, "No se encontró la fila."), f1 = pos(t.filas, hasta.fid, "No se encontró la fila.");
+      const c0 = pos(t.columnas, desde.cid, "No se encontró la columna."), c1 = pos(t.columnas, hasta.cid, "No se encontró la columna.");
+      return {
+        filas: t.filas.slice(Math.min(f0, f1), Math.max(f0, f1) + 1).map((f) => f.id),
+        columnas: t.columnas.slice(Math.min(c0, c1), Math.max(c0, c1) + 1).map((c) => c.id),
+      };
+    }
+
+    /* Columnas entre dos encabezados (ids, en el orden de la tabla). */
+    rangoColumnas(sid, bid, desde, hasta) {
+      const cols = this.tablaDe(sid, bid).columnas;
+      const i = this.columnaDe(sid, bid, desde).i, j = this.columnaDe(sid, bid, hasta).i;
+      return cols.slice(Math.min(i, j), Math.max(i, j) + 1).map((c) => c.id);
+    }
+
+    /* Todo lo de cada celda del rectangulo: texto, tipo con el que se trata (el suyo o el de su columna)
+       y color fijo ("" si es automatico). Matriz de filas. */
+    copiarCeldas(sid, bid, desde, hasta) {
+      const r = this.rangoCeldas(sid, bid, desde, hasta);
+      return r.filas.map((fid) => r.columnas.map((cid) => {
+        const v = this.valorCelda(sid, bid, fid, cid);
+        return { texto: v.texto, tipo: v.tipo || this.columnaDe(sid, bid, cid).c.tipo, color: v.color };
+      }));
+    }
+
+    /* Pega la matriz a partir de la celda (fid, cid): agrega las filas que falten al final y descarta
+       las columnas que no caben. Un solo cambio. Devuelve { desde, hasta, filasNuevas, columnasDescartadas }. */
+    pegarCeldas(sid, bid, fid, cid, matriz) {
+      let salida = null;
+      this.cambiar(() => {
+        if (!matriz || !matriz.length || !matriz[0].length) throw new Error("No hay celdas copiadas.");
+        const t = this.tablaDe(sid, bid);
+        const i0 = this.filaDe(sid, bid, fid).i, j0 = this.columnaDe(sid, bid, cid).i;
+        const ancho = Math.max.apply(null, matriz.map((f) => f.length));
+        const cabenCols = Math.min(ancho, t.columnas.length - j0);
+        const filasNuevas = Math.max(0, i0 + matriz.length - t.filas.length);
+        for (let k = 0; k < filasNuevas; k++) {
+          t.filas.push({ id: this.siguienteId(t, "siguiente_fila", "f", t.filas), celdas: {} });
+        }
+        matriz.forEach((fila, a) => {
+          const f = t.filas[i0 + a];
+          fila.slice(0, cabenCols).forEach((c, b) => {
+            const col = t.columnas[j0 + b];
+            this.guardarCelda(f, col.id, { texto: c.texto, tipo: c.tipo === col.tipo ? "" : c.tipo, color: c.color || "" });
+          });
+        });
+        salida = { desde: { fid: t.filas[i0].id, cid: t.columnas[j0].id },
+                   hasta: { fid: t.filas[i0 + matriz.length - 1].id, cid: t.columnas[j0 + cabenCols - 1].id },
+                   filasNuevas: filasNuevas, columnasDescartadas: ancho - cabenCols };
+      });
+      return salida;
+    }
+
+    /* Deja sin texto las celdas del rectangulo (conservan su tipo y su color). */
+    vaciarCeldas(sid, bid, desde, hasta) {
+      return this.cambiar(() => {
+        const r = this.rangoCeldas(sid, bid, desde, hasta);
+        r.filas.forEach((fid) => r.columnas.forEach((cid) => {
+          const { f } = this.filaDe(sid, bid, fid);
+          const v = this.valorCelda(sid, bid, fid, cid);
+          v.texto = "";
+          this.guardarCelda(f, cid, v);
+        }));
+      });
     }
 
     /* ---------- imagenes ---------- */

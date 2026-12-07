@@ -24,8 +24,8 @@ Generado por herramientas/dividir_referencia.py. No editar a mano.
   - h2 9. Datos actuales de nexhub (versión 20261122-v01)
 - `acuerdos_10_10-como-usar-este-archivo-y-los-ejemplos.md` | Acuerdos | 793 bytes
   - h2 10. Cómo usar este archivo y los ejemplos
-- `comun_estilos.css` | Comun | 7540 bytes
-- `comun_paginador.js` | Comun | 7576 bytes
+- `comun_estilos.css` | Comun | 7590 bytes
+- `comun_paginador.js` | Comun | 7587 bytes
 - `comun_diferencias.md` | Comun | 3099 bytes
 - `doc1_01_descripcion-de-la-aplicacion.html` | Documento 1 (general) | 355 bytes
   - h1 Descripción de la aplicación

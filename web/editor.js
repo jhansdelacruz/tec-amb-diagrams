@@ -8,7 +8,9 @@
   const E = F.Editor = {
     modelos: {},            // nombre del documento -> Modelo (cada uno con su historial)
     activo: null,
-    seleccion: null,        // { tipo: "seccion", id } | { tipo: "bloque", sid, bid } | { tipo: "celda", sid, bid, fid, cid } | { tipo: "columna", sid, bid, cid }
+    seleccion: null,        // { tipo: "seccion", id } | { tipo: "bloque", sid, bid } | { tipo: "celda", sid, bid, fid, cid, hasta?: { fid, cid } } | { tipo: "columna", sid, bid, cid, hasta?: cid }
+                            // (hasta: el otro extremo de un rango de celdas o de encabezados, marcado con Mayus+clic)
+    celdasCopiadas: null,   // { matriz, texto }: lo ultimo copiado con Ctrl+C (texto: lo que quedo en el portapapeles)
     origenArrastrado: null,
     pendienteEditar: null,  // { seccion } | { bloque: [sid, bid] } | { celda: [sid, bid, fid, cid] } | { columna: [sid, bid, cid] }
   };
@@ -40,6 +42,7 @@
     const doc = await F.api("/api/documento/" + nombre);
     const m = new F.Modelo(nombre, doc);
     m.fijos = new Set((await F.api("/api/ids_fijos/" + nombre)).ids);
+    m.medidor = F.Hoja.medidor;
     m.alCambiar(() => alCambiarModelo(m));
     E.modelos[nombre] = m;
     return m;
@@ -69,8 +72,13 @@
     if (s.tipo === "seccion") return !!m.buscar(s.id);
     if (s.tipo === "bloque") return !!m.bloqueDe(s.sid, s.bid);
     try {
-      if (s.tipo === "celda") { m.valorCelda(s.sid, s.bid, s.fid, s.cid); m.columnaDe(s.sid, s.bid, s.cid); }
-      else m.columnaDe(s.sid, s.bid, s.cid);
+      if (s.tipo === "celda") {
+        m.valorCelda(s.sid, s.bid, s.fid, s.cid); m.columnaDe(s.sid, s.bid, s.cid);
+        if (s.hasta) { m.valorCelda(s.sid, s.bid, s.hasta.fid, s.hasta.cid); m.columnaDe(s.sid, s.bid, s.hasta.cid); }
+      } else {
+        m.columnaDe(s.sid, s.bid, s.cid);
+        if (s.hasta) m.columnaDe(s.sid, s.bid, s.hasta);
+      }
       return true;
     } catch (err) { return false; }
   }
@@ -167,12 +175,23 @@
   };
 
   /* ref de la hoja: s:<seccion> | b:<seccion>:<bloque> | f, c, h: dentro de una tabla */
-  E.alHacerClic = function (ref) {
+  E.alHacerClic = function (ref, mayus) {
     if (!ref) { E.seleccionar(null); return; }
     const p = ref.split(":");
+    const s = E.seleccion;
     if (p[0] === "s") E.seleccionar({ tipo: "seccion", id: p.slice(1).join(":") });
-    else if (p[0] === "c") E.seleccionar({ tipo: "celda", sid: p[1], bid: p[2], fid: p[3], cid: p[4] });
-    else if (p[0] === "h") E.seleccionar({ tipo: "columna", sid: p[1], bid: p[2], cid: p[3] });
+    else if (p[0] === "c") {
+      // Mayus+clic en otra celda de la misma tabla: rango rectangular desde la celda de partida
+      if (mayus && s && s.tipo === "celda" && s.sid === p[1] && s.bid === p[2]) {
+        const mismaCelda = s.fid === p[3] && s.cid === p[4];
+        E.seleccionar({ tipo: "celda", sid: s.sid, bid: s.bid, fid: s.fid, cid: s.cid, hasta: mismaCelda ? undefined : { fid: p[3], cid: p[4] } });
+      } else E.seleccionar({ tipo: "celda", sid: p[1], bid: p[2], fid: p[3], cid: p[4] });
+    }
+    else if (p[0] === "h") {
+      if (mayus && s && s.tipo === "columna" && s.sid === p[1] && s.bid === p[2]) {
+        E.seleccionar({ tipo: "columna", sid: s.sid, bid: s.bid, cid: s.cid, hasta: s.cid === p[3] ? undefined : p[3] });
+      } else E.seleccionar({ tipo: "columna", sid: p[1], bid: p[2], cid: p[3] });
+    }
     else if (p.length >= 3) E.seleccionar({ tipo: "bloque", sid: p[1], bid: p[2] });
   };
 
@@ -432,12 +451,70 @@
     }
   };
 
+  /* ---------- copiar y pegar celdas ---------- */
+  function texto_tsv(matriz) {
+    const celda = (c) => (/[\t\n"]/.test(c.texto) ? '"' + c.texto.replace(/"/g, '""') + '"' : c.texto);
+    return matriz.map((f) => f.map(celda).join("\t")).join("\n");
+  }
+
+  const saltos = (x) => String(x).replace(/\r\n/g, "\n");
+
+  /* Copia las celdas seleccionadas (texto, tipo y color fijo de cada una). Con el evento copy, el texto
+     queda tambien en el portapapeles (tabulaciones y saltos de linea, como en una hoja de calculo). */
+  E.copiarCeldas = function (ev) {
+    const s = E.seleccion;
+    if (!s || s.tipo !== "celda") return false;
+    const matriz = intentar(() => E.modelo().copiarCeldas(s.sid, s.bid, { fid: s.fid, cid: s.cid }, s.hasta || { fid: s.fid, cid: s.cid }));
+    if (!matriz) return false;
+    const texto = texto_tsv(matriz);
+    E.celdasCopiadas = { matriz: matriz, texto: texto };
+    if (ev && ev.clipboardData) { ev.preventDefault(); ev.clipboardData.setData("text/plain", texto); }
+    else if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(texto).catch(() => {});
+    const n = matriz.length * matriz[0].length;
+    F.avisar(F.cantidad(n, "celda copiada", "celdas copiadas") + ". Ctrl+V las pega a partir de la celda que selecciones.");
+    return true;
+  };
+
+  /* Pega lo copiado a partir de la celda seleccionada (o la de arriba a la izquierda de un rango). */
+  E.pegarCeldas = function () {
+    const s = E.seleccion;
+    const c = E.celdasCopiadas;
+    if (!s || s.tipo !== "celda" || !c) return false;
+    const m = E.modelo();
+    const inicio = intentar(() => {
+      const r = s.hasta ? m.rangoCeldas(s.sid, s.bid, { fid: s.fid, cid: s.cid }, s.hasta) : { filas: [s.fid], columnas: [s.cid] };
+      return { fid: r.filas[0], cid: r.columnas[0] };
+    });
+    if (!inicio) return false;
+    const r = intentar(() => m.pegarCeldas(s.sid, s.bid, inicio.fid, inicio.cid, c.matriz));
+    if (!r) return false;
+    const uno = r.desde.fid === r.hasta.fid && r.desde.cid === r.hasta.cid;
+    E.seleccionar({ tipo: "celda", sid: s.sid, bid: s.bid, fid: r.desde.fid, cid: r.desde.cid, hasta: uno ? undefined : r.hasta });
+    const avisos = [];
+    if (r.columnasDescartadas) avisos.push("No cabían " + F.cantidad(r.columnasDescartadas, "columna", "columnas") + " y se descartaron");
+    if (r.filasNuevas) avisos.push("Se agregaron " + F.cantidad(r.filasNuevas, "fila", "filas"));
+    if (avisos.length) F.avisar(avisos.join(". ") + ".");
+    return true;
+  };
+
+  E.alCopiar = function (ev) {
+    const t = ev.target;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    if (!E.modelo() || document.querySelector("dialog[open]")) return;
+    E.copiarCeldas(ev);          // sin celdas seleccionadas no hace nada y el navegador copia lo suyo
+  };
+
   /* Ctrl+V con una imagen copiada (por ejemplo, exportada desde draw.io). Si hay una imagen
      seleccionada la reemplaza; si no, se inserta una nueva en el lugar de insercion. */
   E.alPegar = function (ev) {
     const t = ev.target;
     if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
     if (!E.modelo() || document.querySelector("dialog[open]")) return;
+    const s = E.seleccion;
+    if (s && s.tipo === "celda" && E.celdasCopiadas) {          // celdas copiadas en Folium: lo del portapapeles es lo mismo
+      const texto = ev.clipboardData ? saltos(ev.clipboardData.getData("text/plain")) : "";
+      if (texto === saltos(E.celdasCopiadas.texto)) { ev.preventDefault(); E.pegarCeldas(); return; }
+    }
     const items = Array.from((ev.clipboardData && ev.clipboardData.items) || []);
     const it = items.find((i) => i.kind === "file" && i.type.startsWith("image/"));
     if (!it) return;
@@ -453,5 +530,6 @@
   }));
 
   document.addEventListener("paste", (ev) => E.alPegar(ev));
+  document.addEventListener("copy", (ev) => E.alCopiar(ev));
   document.addEventListener("keydown", (ev) => E.alTeclear(ev));
 })(window.Folium = window.Folium || {});
