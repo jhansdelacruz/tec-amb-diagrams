@@ -60,8 +60,8 @@ class PruebasNumeracion(unittest.TestCase):
                        "const n=h.querySelector('.num');r[h.dataset.id]=n?n.textContent:'';});return r;})()" % IF)
 
     def numeros_indice(self):
-        """Numero de cada entrada del indice, en orden, con su texto."""
-        return self.ev("(()=>Array.from(%s.querySelectorAll('.te')).map(e=>[e.querySelector('.n').textContent,"
+        """Numero de cada entrada del indice de nivel 1 y 2, en orden, con su texto (las de nivel 3 no llevan numero)."""
+        return self.ev("(()=>Array.from(%s.querySelectorAll('.te:not(.l3)')).map(e=>[e.querySelector('.n').textContent,"
                        "e.querySelector('a').textContent]))()" % IF)
 
     def numeros_arbol(self):

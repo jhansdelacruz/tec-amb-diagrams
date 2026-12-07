@@ -211,13 +211,16 @@ img{-webkit-user-drag:none;user-select:none}
 .f-sel{outline:2px solid #0070C0;outline-offset:3px}
 ::highlight(f-busca){background:#FFE58F;color:inherit}
 ::highlight(f-busca-actual){background:#FF9F43;color:#000}
-.f-editando{outline:2px solid #0070C0;outline-offset:3px;background:#E8F2FA;cursor:text}
+.f-editando{outline:2px solid #0070C0;outline-offset:3px;background:#E8F2FA;cursor:text;user-select:text;-webkit-user-select:text}
+td,th{user-select:none;-webkit-user-select:none}
+.f-rango{box-shadow:inset 0 0 0 9999px rgba(0,112,192,.16);outline:1px solid #0070C0;outline-offset:-1px}
+.f-ancla{outline:2px solid #0070C0;outline-offset:-2px}
 .f-linea{position:absolute;height:3px;background:#0070C0;border-radius:2px;pointer-events:none;z-index:50}
 .f-asa{position:absolute;width:20px;height:26px;display:flex;align-items:center;justify-content:center;
   background:#fff;border:1px solid #D0D4DC;border-radius:6px;color:#667085;font:12px/1 system-ui,sans-serif;
   cursor:grab;user-select:none;z-index:40;box-shadow:0 1px 3px rgba(20,30,50,.15)}
 .f-mas{position:absolute;display:flex;align-items:center;justify-content:center;background:rgba(0,112,192,.14);
-  color:#0070C0;font:700 13px/1 system-ui,sans-serif;border-radius:4px;cursor:pointer;user-select:none;z-index:45}
+  color:#0070C0;font:700 13px/1 system-ui,sans-serif;border-radius:4px;cursor:pointer;user-select:none;z-index:45;box-sizing:border-box}
 .f-mas:hover{background:rgba(0,112,192,.32)}
 .f-borde{position:absolute;width:2px;background:#0070C0;pointer-events:none;z-index:46}
 }

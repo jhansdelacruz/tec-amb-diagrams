@@ -506,4 +506,157 @@ prueba("sin_numeracion_hijas: solo el nivel 1 y se quita al bajar de nivel", () 
   assert.strictEqual(m.buscar("c").sec.sin_numeracion_hijas, undefined);
 });
 
+/* ---------- ajustes de tablas: ancho minimo, autoajuste, rangos y pegado ---------- */
+/* Medidor de mentira: el minimo es 2 mm por letra de la palabra mas larga de la cabecera (mas 3 mm de relleno);
+   el contenido, 1 mm por letra del texto mas largo de la columna. */
+function conMedidor(m) {
+  const col = (sid, bid, cid) => m.columnaDe(sid, bid, cid).c;
+  m.medidor = {
+    minimo: (sid, bid, cid) => 3 + 2 * Math.max.apply(null, col(sid, bid, cid).titulo.split(/\s+/).map((w) => w.length)),
+    contenido: (sid, bid, cid) => {
+      const t = m.tablaDe(sid, bid);
+      const textos = [col(sid, bid, cid).titulo].concat(t.filas.map((f) => m.valorCelda(sid, bid, f.id, cid).texto));
+      return 3 + Math.max.apply(null, textos.map((x) => Math.max.apply(null, x.split("\n").map((l) => l.length))));
+    },
+  };
+  return m;
+}
+
+prueba("ancho minimo: la palabra mas larga de la cabecera; cabecera vacia, 5 mm", () => {
+  const m = conMedidor(new Modelo("general", doc()));
+  const t = m.agregarTabla("b", null);
+  m.propiedadColumna("b", t, "c1", "titulo", "Nombre del recurso");       // palabra mas larga: "recurso" (7) -> 3 + 14
+  assert.strictEqual(m.anchoMinimo("b", t, "c1"), 17);
+  m.propiedadColumna("b", t, "c2", "titulo", "");
+  assert.strictEqual(m.anchoMinimo("b", t, "c2"), 5);
+  m.propiedadColumna("b", t, "c3", "titulo", "Identificador");           // 13 letras -> 29 mm
+  assert.strictEqual(m.anchoMinimo("b", t, "c3"), 29);
+  const sin = new Modelo("general", doc());                                 // sin medidor: el minimo de siempre
+  const t2 = sin.agregarTabla("b", null);
+  assert.strictEqual(sin.anchoMinimo("b", t2, "c1"), 5);
+});
+
+prueba("ancho minimo: al escribir el ancho, al redimensionar y con la vecina", () => {
+  const m = conMedidor(new Modelo("general", doc()));
+  const t = m.agregarTabla("b", null);
+  m.propiedadColumna("b", t, "c1", "titulo", "Identificador");           // minimo 29
+  m.propiedadColumna("b", t, "c2", "titulo", "Estado");                  // minimo 15
+  assert.throws(() => m.propiedadColumna("b", t, "c1", "ancho_mm", 28), /mínimo.*29/);
+  assert.strictEqual(m.tablaDe("b", t).columnas[0].ancho_mm, 50);        // no cambio nada
+  m.propiedadColumna("b", t, "c1", "ancho_mm", 29);
+  assert.strictEqual(m.tablaDe("b", t).columnas[0].ancho_mm, 29);
+  m.ajustarAnchos("b", t);
+  m.redimensionarColumna("b", t, "c1", 1);                               // arrastrando hacia la izquierda: se queda en 29
+  assert.strictEqual(m.tablaDe("b", t).columnas[0].ancho_mm, 29);
+  m.redimensionarColumna("b", t, "c1", 500);                             // y la vecina no baja de 15
+  assert.strictEqual(m.tablaDe("b", t).columnas[1].ancho_mm, 15);
+  assert.strictEqual(m.sumaAnchos("b", t), 150);
+});
+
+prueba("autoajustar: reparte lo que ya suman segun el contenido y respeta minimos", () => {
+  const m = conMedidor(new Modelo("general", doc()));
+  const t = m.agregarTabla("b", null);
+  m.propiedadColumna("b", t, "c1", "titulo", "Id");                       // minimo 7
+  m.propiedadColumna("b", t, "c2", "titulo", "Descripcion");              // minimo 25
+  m.celdaTexto("b", t, "f1", "c1", "x".repeat(10));                       // necesita 13
+  m.celdaTexto("b", t, "f1", "c2", "y".repeat(60));                       // necesita 63
+  const antes = m.tablaDe("b", t).columnas.map((c) => c.ancho_mm);        // 50, 50, 50
+  const pasos = m.antes.length;
+  m.autoajustarColumnas("b", t, ["c1", "c2"]);
+  const a = m.tablaDe("b", t).columnas.map((c) => c.ancho_mm);
+  assert.strictEqual(a[2], antes[2]);                                      // la no seleccionada no cambia
+  assert.strictEqual(a[0] + a[1], 100);                                    // las seleccionadas suman lo mismo
+  assert.strictEqual(m.sumaAnchos("b", t), 150);
+  assert.ok(a[1] > a[0] && a[0] >= 7 && a[1] >= 25, JSON.stringify(a));
+  assert.deepStrictEqual(a.map((x) => x * 2 === Math.round(x * 2)), [true, true, true]);   // a medio milimetro
+  assert.strictEqual(m.antes.length, pasos + 1);                           // un solo paso
+  m.deshacer();
+  assert.deepStrictEqual(m.tablaDe("b", t).columnas.map((c) => c.ancho_mm), antes);
+  // una columna con poco contenido no baja de su minimo aunque le toque menos
+  m.celdaTexto("b", t, "f1", "c1", "x");
+  m.celdaTexto("b", t, "f1", "c2", "y".repeat(400));
+  m.autoajustarColumnas("b", t, ["c1", "c2"]);
+  const b = m.tablaDe("b", t).columnas.map((c) => c.ancho_mm);
+  assert.strictEqual(b[0], 7);
+  assert.strictEqual(b[0] + b[1], 100);
+  assert.throws(() => m.autoajustarColumnas("b", t, ["c1"]), /dos o más/);
+  assert.throws(() => new Modelo("g", doc()).autoajustarColumnas("b", "x", ["c1", "c2"]));
+});
+
+prueba("autoajustar: tres columnas seleccionadas y rango de encabezados", () => {
+  const m = conMedidor(new Modelo("general", doc()));
+  const t = m.agregarTabla("b", null);
+  assert.deepStrictEqual(m.rangoColumnas("b", t, "c3", "c1"), ["c1", "c2", "c3"]);
+  assert.deepStrictEqual(m.rangoColumnas("b", t, "c2", "c2"), ["c2"]);
+  m.agregarColumna("b", t, null);                                          // c4; reparte los 150 mm
+  const antes = m.tablaDe("b", t).columnas.map((c) => c.ancho_mm);
+  m.autoajustarColumnas("b", t, ["c2", "c3", "c4"]);
+  const a = m.tablaDe("b", t).columnas.map((c) => c.ancho_mm);
+  assert.strictEqual(a[0], antes[0]);
+  assert.strictEqual(a[1] + a[2] + a[3], antes[1] + antes[2] + antes[3]);
+  assert.strictEqual(m.sumaAnchos("b", t), 150);
+});
+
+prueba("rangos de celdas: rectangulo en cualquier sentido", () => {
+  const m = new Modelo("general", doc());
+  const t = m.agregarTabla("b", null);
+  m.agregarFila("b", t, null); m.agregarFila("b", t, null);                // f1, f2, f3
+  assert.deepStrictEqual(m.rangoCeldas("b", t, { fid: "f1", cid: "c1" }, { fid: "f2", cid: "c2" }), { filas: ["f1", "f2"], columnas: ["c1", "c2"] });
+  assert.deepStrictEqual(m.rangoCeldas("b", t, { fid: "f3", cid: "c3" }, { fid: "f2", cid: "c2" }), { filas: ["f2", "f3"], columnas: ["c2", "c3"] });
+  assert.throws(() => m.rangoCeldas("b", t, { fid: "f9", cid: "c1" }, { fid: "f1", cid: "c1" }), /fila/);
+});
+
+prueba("copiar y pegar celdas: texto, tipo y color fijo; filas nuevas; columnas que no caben; un solo paso", () => {
+  const m = new Modelo("general", doc());
+  const o = m.agregarTabla("b", null);                                     // origen: columnas texto
+  m.agregarFila("b", o, null);
+  m.propiedadColumna("b", o, "c3", "tipo", "identificador");
+  m.celdaTexto("b", o, "f1", "c1", "uno");
+  m.celdaTexto("b", o, "f1", "c2", "dos\nlinea");
+  m.celdaPropiedad("b", o, "f1", "c2", "color", "amarillo");
+  m.celdaTexto("b", o, "f1", "c3", "tres");
+  m.celdaPropiedad("b", o, "f2", "c1", "tipo", "estado");
+  m.celdaTexto("b", o, "f2", "c1", "Estable");
+  m.celdaPropiedad("b", o, "f2", "c1", "color", "gris");
+  const copia = m.copiarCeldas("b", o, { fid: "f1", cid: "c1" }, { fid: "f2", cid: "c3" });
+  assert.deepStrictEqual(copia[0], [{ texto: "uno", tipo: "texto", color: "" }, { texto: "dos\nlinea", tipo: "texto", color: "amarillo" }, { texto: "tres", tipo: "identificador", color: "" }]);
+  assert.deepStrictEqual(copia[1][0], { texto: "Estable", tipo: "estado", color: "gris" });
+  // destino: otra tabla de 3 columnas y 1 fila; se pega desde la columna 2 (cabe una de tres) y faltan filas
+  const d = m.agregarTabla("b", null);
+  m.propiedadColumna("b", d, "c2", "tipo", "identificador");
+  const pasos = m.antes.length;
+  const r = m.pegarCeldas("b", d, "f1", "c2", copia);
+  assert.strictEqual(m.antes.length, pasos + 1);                           // un solo paso en deshacer
+  assert.strictEqual(r.filasNuevas, 1);
+  assert.strictEqual(r.columnasDescartadas, 1);
+  assert.deepStrictEqual(r.desde, { fid: "f1", cid: "c2" });
+  assert.deepStrictEqual(r.hasta, { fid: "f2", cid: "c3" });
+  assert.strictEqual(m.tablaDe("b", d).filas.length, 2);
+  // c2 del destino es identificador: el texto de origen (tipo texto) lleva su tipo propio; el color fijo se conserva
+  assert.deepStrictEqual(m.tablaDe("b", d).filas[0].celdas.c2, { texto: "uno", tipo: "texto" });
+  assert.deepStrictEqual(m.tablaDe("b", d).filas[0].celdas.c3, { texto: "dos\nlinea", color: "amarillo" });   // c3 es texto: igual que la columna
+  assert.strictEqual(m.tablaDe("b", d).filas[1].celdas.c1, undefined);
+  assert.deepStrictEqual(m.tablaDe("b", d).filas[1].celdas.c2, { texto: "Estable", tipo: "estado", color: "gris" });
+  m.deshacer();
+  assert.strictEqual(m.tablaDe("b", d).filas.length, 1);
+  assert.deepStrictEqual(m.tablaDe("b", d).filas[0].celdas, {});
+  // pegar en la misma tabla, desde la celda de arriba a la izquierda
+  m.pegarCeldas("b", o, "f2", "c1", [[{ texto: "pegado", tipo: "texto", color: "" }]]);
+  assert.strictEqual(m.tablaDe("b", o).filas[1].celdas.c1, "pegado");
+  assert.throws(() => m.pegarCeldas("b", o, "f1", "c1", []), /No hay celdas/);
+});
+
+prueba("vaciar celdas de un rango en un solo paso, conservando color y tipo", () => {
+  const m = new Modelo("general", doc());
+  const t = m.agregarTabla("b", null);
+  m.celdaTexto("b", t, "f1", "c1", "a"); m.celdaTexto("b", t, "f1", "c2", "b"); m.celdaTexto("b", t, "f1", "c3", "c");
+  m.celdaPropiedad("b", t, "f1", "c2", "color", "gris");
+  const pasos = m.antes.length;
+  m.vaciarCeldas("b", t, { fid: "f1", cid: "c1" }, { fid: "f1", cid: "c2" });
+  assert.strictEqual(m.antes.length, pasos + 1);
+  assert.strictEqual(m.valorCelda("b", t, "f1", "c1").texto, "");
+  assert.deepStrictEqual(m.valorCelda("b", t, "f1", "c2"), { texto: "", color: "gris", tipo: "" });
+  assert.strictEqual(m.valorCelda("b", t, "f1", "c3").texto, "c");
+});
+
 console.log("\n" + pruebas + " pruebas del modelo correctas");
